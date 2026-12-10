@@ -14,5 +14,7 @@ export default defineConfig({
     include: ["tests/**/*.test.ts", "tests/**/*.test.tsx"],
     // Live Supabase checks need credentials: `npm run test:supabase` (vitest.supabase.config.mts).
     exclude: [...configDefaults.exclude, "tests/supabase/**"],
+    // Clears inherited CMS / Supabase / admin variables so unit tests never use real credentials.
+    setupFiles: ["tests/setup/hermetic-env.ts"],
   },
 });
