@@ -20,6 +20,12 @@ Home  /
 ├── Team            /team                 Organising committee; Coming Soon page (OD-09)
 ├── About           /about                About Ashwamedh + PCE
 ├── Contact         /contact              Contact details (all TBA)
+├── Emergency       /emergency            Emergency Contacts; footer Contact column + Contact page (EC-07)
+├── Leaderboard     /leaderboard          Footer Events column, only while visible (LB-08)
+├── Help Desk       /help-desk            Footer Contact column + Contact page (HD-09)
+├── Feedback        /feedback             Footer Contact column + Contact page (FB-08)
+├── Verify cert.    /verify-certificate   Footer Events column, only while available (CE-09)
+├── Lost & Found    /lost-found           Footer Contact column + Contact page (LF-12)
 └── Venue / Campus  /venue                Panel 08 — access point for venue info; not in nav (OD-10)
 ```
 
@@ -39,29 +45,36 @@ Home  /
 | 404                 | Recover from bad links → Home / Events                               | Standard                                  |
 
 **Not included** (no requirement or reference basis): Featured Events page, Sponsors page, Register page,
-Login, FAQ, Blog. Sponsors may be added only when official sponsors exist.
+Login, FAQ, Blog. Sponsors appear only as a homepage section (OD-17), shown once official sponsors are
+published — no Sponsors page or nav item.
 
 "About / Organizing Committee" from the Phase 2 brief maps to two reference nav items: **About** (festival)
 and **Team** (committee).
 
 ## 9. URL / route structure
 
-| Route                         | Page                    | Notes                                         |
-| ----------------------------- | ----------------------- | --------------------------------------------- |
-| `/`                           | Home                    |                                               |
-| `/events`                     | Events overview         | Target of the plain "Events" nav link (OD-15) |
-| `/technomedh`                 | Technomedh listing      |                                               |
-| `/cultural`                   | Cultural Events listing |                                               |
-| `/sports`                     | Sports listing          |                                               |
-| `/events/[slug]`              | Event detail            | All verticals share one template              |
-| `/cultural-night`             | Cultural Night          |                                               |
-| `/schedule`                   | Schedule                |                                               |
-| `/venue`                      | Venue / campus map      |                                               |
-| `/gallery`                    | Gallery                 | Coming Soon state (OD-09)                     |
-| `/team`                       | Organising committee    | Coming Soon state (OD-09)                     |
-| `/about`                      | About                   |                                               |
-| `/contact`                    | Contact                 |                                               |
-| `/sitemap.xml`, `/robots.txt` | SEO                     | Phase 12                                      |
+| Route                         | Page                     | Notes                                                    |
+| ----------------------------- | ------------------------ | -------------------------------------------------------- |
+| `/`                           | Home                     |                                                          |
+| `/events`                     | Events overview          | Target of the plain "Events" nav link (OD-15)            |
+| `/technomedh`                 | Technomedh listing       |                                                          |
+| `/cultural`                   | Cultural Events listing  |                                                          |
+| `/sports`                     | Sports listing           |                                                          |
+| `/events/[slug]`              | Event detail             | All verticals share one template                         |
+| `/cultural-night`             | Cultural Night           |                                                          |
+| `/schedule`                   | Schedule                 |                                                          |
+| `/venue`                      | Venue / campus map       |                                                          |
+| `/gallery`                    | Gallery                  | Coming Soon state (OD-09)                                |
+| `/team`                       | Organising committee     | Coming Soon state (OD-09)                                |
+| `/about`                      | About                    |                                                          |
+| `/contact`                    | Contact                  |                                                          |
+| `/emergency`                  | Emergency Contacts       | Not in nav; footer + Contact page (EC-07)                |
+| `/leaderboard`                | Leaderboard              | Not in nav; footer only while visible (LB-08)            |
+| `/help-desk`                  | Help Desk                | Not in nav; footer + Contact page (HD-09)                |
+| `/feedback`                   | Feedback                 | Not in nav; footer + Contact page (FB-08)                |
+| `/lost-found`                 | Lost & Found             | Not in nav; footer + Contact page (LF-12); noindex       |
+| `/verify-certificate`         | Certificate verification | Not in nav; footer only while available (CE-09); noindex |
+| `/sitemap.xml`, `/robots.txt` | SEO                      | Phase 12                                                 |
 
 ### Decisions
 

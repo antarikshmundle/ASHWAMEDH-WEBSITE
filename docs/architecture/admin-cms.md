@@ -177,12 +177,12 @@ from the repository) and its admin editor asks for the seed.
 
 ### Commands
 
-| Command                                                              | What it does                                                                                                                                                                                          |
-| -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npx supabase link --project-ref <ref>`, then `npx supabase db push` | Applies `supabase/migrations/*.sql` (schema, then buckets) to the project, in order.                                                                                                                  |
-| `npm run cms:seed`                                                   | One `events_content` row per inventory event, from the repository details. Inserts missing slugs only — never overwrites or deletes; safe to repeat. Fails unless there is exactly one row per event. |
-| `npm test`                                                           | Unit tests, including the migrations on an in-process PostgreSQL (PGlite). No credentials needed.                                                                                                     |
-| `npm run test:supabase`                                              | Live checks against a migrated project: seed idempotency, constraints, no anonymous access, PDF upload / public read / clean-up. Fails without credentials.                                           |
+| Command                                                              | What it does                                                                                                                                                                                                                                    |
+| -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npx supabase link --project-ref <ref>`, then `npx supabase db push` | Applies `supabase/migrations/*.sql` (schema, then buckets) to the project, in order.                                                                                                                                                            |
+| `npm run cms:seed`                                                   | One `events_content` row per inventory event, from the repository details. Inserts missing slugs only — never overwrites or deletes; safe to repeat. Fails unless there is exactly one row per event.                                           |
+| `npm test`                                                           | Unit tests, including the migrations on an in-process PostgreSQL (PGlite). No credentials needed.                                                                                                                                               |
+| `npm run test:supabase`                                              | Live checks against a migrated **disposable** project only (`TEST_SUPABASE_*` in the shell; production refused; runbook §9): seed idempotency, constraints, no anonymous access, uploads, rate-limit concurrency and permissions. Fails closed. |
 
 ### Local setup
 
@@ -499,8 +499,8 @@ Next.js image optimizer.
   and `/admin/team` (add, edit, publish, reorder, delete). Every change is versioned and refreshes only that
   page's data.
 - **Content rules:** official items only, each with its source. A previous edition's photo states its
-  edition / year in the caption (OD 10.6-3). Team photos need verified official authorization and are not
-  supported yet.
+  edition / year in the caption (OD 10.6-3). Team photos: superseded by the Leadership & Team Directory
+  (below) — allowed only with a recorded official authorization per photo (TD-04).
 - **Cleanup** also covers `gallery/`: a file a gallery item uses is in use; a deleted item's file goes after
   the 24-hour grace.
 - **Ticket file ids are history (follow-up, `…_cms_ticket_file_history.sql`).** `cms_upload_tickets.file_id`
@@ -525,6 +525,404 @@ strict-origin-when-cross-origin`, `X-Frame-Options: DENY` (`next.config.ts`). No
   decisions are in [docs/operations/runbook.md](../operations/runbook.md).
 - **Open product decision:** the dashboard "Settings" tile stays "Not available yet".
 
+## Sponsors & Partners (OD-17, 2026-12-09)
+
+- **Migration** `20261209120000_cms_sponsors.sql` (additive): `sponsor_categories` (slug unique, name,
+  description, `is_enabled` default **false**, `display_order`, `display_style` featured / large / medium /
+  compact) and `sponsors` (category → RESTRICT, name, optional logo → `cms_files` category `logo`, RESTRICT,
+  unique; website / Instagram / Facebook / LinkedIn / YouTube links checked as https on the right hosts;
+  description; `display_order`; status draft / published / hidden; `light_plate`; source). `published`
+  requires a logo (check constraint); a trigger requires the logo to be a `logo` file under
+  `ashwamedh-images/logos/`. **Nothing is seeded.** Upload tickets gain kind `sponsor-logo` (path
+  `logos/<uuid>.<ext>`, no event); event and gallery tickets keep exactly their rules. RPCs (service role only,
+  SECURITY INVOKER, pinned `search_path`): `cms_finalize_sponsor_logo` (ticket → file row → logo replaced,
+  version-checked, previous logo detached, idempotent), `cms_delete_sponsor` (versioned; logo detached),
+  `cms_delete_sponsor_category` (versioned; refused with `cms_category_not_empty` while it has sponsors),
+  `cms_reorder_sponsor_categories`, `cms_reorder_sponsors` (one category's whole order). RLS on, no policies,
+  nothing for anon / authenticated. `cms_refresh_detached` (events only) is not used for logos.
+- **Services** `src/lib/cms/sponsors.ts`, validation `sponsor-form.ts`, shared rules `src/lib/sponsors.ts`.
+  Category and sponsor saves, toggles and deletes are version-checked (`updated_at`); every change expires
+  `cms:sponsors`. Publishing is checked against the logo the **database** holds, never the form.
+- **Public** (`loadPublishedSponsors`, `HomeSponsors`): one query of enabled categories with their published
+  sponsors, then `groupPublicSponsors()` re-checks status, category, the exact `logos/<uuid>.<ext>` path in the
+  images bucket and every link, and drops empty categories. Rendered only via `sponsorLogoSrc` (optimizer
+  pattern `logos/*`). Repository mode or before the migration: no section.
+- **Admin** `/admin/sponsors` (dashboard card "Sponsors & Partners"): categories (add, edit, ON / OFF,
+  reorder, delete when empty, counts, OFF warning) and sponsors per category (add as Draft, edit all fields,
+  move category, logo upload / replace with preview, light plate, Draft / Published / Hidden, reorder, delete).
+- **Uploads** reuse the 10.4 pipeline (`requestSponsorLogoUpload` / `finalizeSponsorLogoUpload` in
+  `media-admin.ts`): JPEG, PNG, WebP only (no SVG), 5 MB, D6 limits, full decode.
+- **Cleanup** also scans `logos/`, but only server-generated `logos/<uuid>.<ext>` names; any other object
+  there is never touched. A logo a sponsor (any status) references is in use; a replaced or deleted sponsor's
+  logo goes after the 24-hour grace.
+- Tests: `cms-sponsors-schema.test.ts` (PGlite), `cms-sponsors.test.tsx`, `admin-sponsors-ui.test.tsx`.
+
+## Leadership & Team Directory (2026-12-09, decisions TD-01 … TD-07)
+
+- **Status (2026-12-09):** implemented locally; production schema applied; application deployment pending.
+- **Migration** `20261211120000_cms_team_directory.sql` (additive; **applied to the production database**). `team_members` gains
+  `profile_type` (`authority` / `team`, default `team` — existing rows keep their content as team profiles),
+  `authority_tier` (`principal`, `vice-principal`, `hod`, `faculty-coordinator`, `other`; required for
+  authorities, NULL for the team — check constraint), `description` (≤ 300), `photo_file_id` (→ `cms_files`
+  category `team-image`, unique, RESTRICT; a trigger requires `ashwamedh-images/team/<uuid>.<jpg|png|webp>`)
+  and `photo_authorization` (≤ 200; a photo and its authorization are always set and cleared together).
+  New single-row table `team_directory_settings` (`is_visible`, default **true**; seeded row id 1). Upload
+  tickets gain kind `team-photo` (path `team/<uuid>.<ext>`, no event); all other kinds keep their rules. RPCs
+  (service role only, SECURITY INVOKER, pinned `search_path`): `cms_finalize_team_photo` (ticket → file row →
+  photo + authorization, version-checked, previous photo detached, idempotent; refuses a blank
+  authorization), `cms_remove_team_photo` and `cms_delete_team_member` (versioned; the photo is only
+  detached). The 10.6 `cms_reorder_team` (whole list) is reused. RLS on, nothing for anon / authenticated.
+- **Code:** shared rules `src/lib/team-directory.ts` (types, tiers, labels, `directoryOrder`, monogram),
+  validation `validateTeamMember` / `photoAuthorization` in `collection-form.ts`, services
+  `src/lib/cms/team-directory.ts` (the team part of `collections.ts` moved there), uploads
+  `requestTeamPhotoUpload` / `finalizeTeamPhotoUpload` in `media-admin.ts` (the 10.4 pipeline: JPEG, PNG, WebP,
+  5 MB, D6, full decode), actions `src/app/admin/team/actions.ts`, UI `team-manager.tsx`.
+- **Public** (`loadTeamDirectory`, `TeamDirectory`): directory hidden → `null` (the profiles are not read);
+  otherwise published rows only (filtered in the query and again in `buildDirectory`), authorities by
+  hierarchy then order, team grouped by category in the order of each category's first profile. Photos
+  only via `teamPhotoSrc` (optimizer pattern `team/*`), in a 4 : 5 frame; none → monogram. Hidden, empty,
+  repository mode or before the migration → the exact Coming Soon state. Before the directory migration
+  only (10.6 table, no new columns) the old list still shows as team profiles without photos. Loading:
+  `src/app/team/loading.tsx` (neutral outlines); errors: `src/app/error.tsx`. Cache tag `cms:team`.
+- **Admin** `/admin/team`: visibility switch (version-checked), add profile (type, position for authorities,
+  name, designation, department / category, description, enabled / disabled, source — new profiles start
+  disabled), per profile: photo upload / replace with required authorization and optional alt text, remove
+  photo, edit, reorder (authorities only within their position), delete. Before the migration the page asks
+  for it.
+- **Cleanup** also scans `team/`, but only server-generated `team/<uuid>.<ext>` names. A photo a profile (any
+  status) references is in use; a replaced, removed or deleted profile's photo goes after the 24-hour grace.
+  The missing column before the migration is tolerated.
+- Tests: `cms-team-directory-schema.test.ts` (PGlite), `cms-team-directory.test.tsx`.
+
+## Emergency Contacts (2026-12-09, decisions EC-01 … EC-07)
+
+- **Status (2026-12-09):** implemented locally; production schema applied; application deployment pending.
+- **Migration** `20261212120000_cms_emergency_contacts.sql` (additive; **applied to the production database**). Table
+  `emergency_contacts`: `contact_type` (`festival` / `national`), `category` (a check constraint ties the
+  allowed categories to the type), `name` (≤ 120), `designation` (optional, ≤ 120), `phone` (≤ 30 characters;
+  digits with an optional leading +, spaces, hyphens, brackets; 3 – 15 digits, a leading + needs ≥ 8),
+  `description` (optional, ≤ 300), `sort_order`, `is_enabled` (default **false**), `source_kind`
+  (`official-pdf`, `official-form`, `official-website`, `owner-confirmed`), `source_reference` (≤ 300),
+  `source_date`, timestamps (touch trigger = the admin's version). Single-row `emergency_settings`
+  (`is_visible`, default **true**). Seeds only the five verified national helplines (112, 100, 101, 102, 108) with their sources — the same values as `src/data/emergency.ts` (a test keeps both in step). RPC
+  `cms_reorder_emergency_contacts(type, ids)` (whole list of one type; service role only, SECURITY
+  INVOKER, pinned `search_path`). RLS on, no policies, nothing for anon / authenticated.
+- **Code:** shared rules `src/lib/emergency.ts` (types, categories, `normalizePhone`, `emergencyTelHref`,
+  `contactOrder`), verified fallback `src/data/emergency.ts`, validation `src/lib/cms/emergency-form.ts`,
+  services `src/lib/cms/emergency.ts`, actions `src/app/admin/emergency-contacts/actions.ts`, UI
+  `src/components/admin/emergency-manager.tsx`, public `src/components/sections/emergency-contacts.tsx`.
+- **Public** (`loadEmergencyContacts`, cache tag `cms:emergency`): section hidden → `null` (contacts not read;
+  the page shows a short notice); otherwise enabled rows only (filtered in the query and again in
+  `buildEmergency`, which also drops unknown categories and invalid numbers), national first, by category
+  then the admin's order. The public query never reads source kinds or dates. Repository mode or before the
+  migration → the verified national list from `src/data/emergency.ts`, no festival contacts. A read error →
+  the same verified list plus a notice (logged). No festival contacts → "Festival emergency contacts will be
+  announced." Loading: `src/app/emergency/loading.tsx` (neutral outlines, no numbers).
+- **Admin** `/admin/emergency-contacts`: visibility switch, add contact (type → category, name, designation,
+  phone, description, enabled / disabled, source), per contact: enable / disable, edit, move up / down
+  (within its category only), delete (confirmed). Every change is version-checked and re-validated on the
+  server. Before the migration the page asks for it.
+- Tests: `cms-emergency-schema.test.ts` (PGlite), `cms-emergency.test.tsx`.
+
+## Leaderboard (2026-12-10, decisions LB-01 … LB-08)
+
+- **Status (2026-12-10):** implemented locally; migration **not applied to production**; application
+  deployment pending.
+- **Migration** `20261213120000_cms_leaderboard.sql` (additive). Single-row `leaderboard_settings`
+  (`is_visible`, default **false**). `leaderboard_entrants`: `entrant_type` (`individual` / `team`), `name`
+  (trimmed, ≤ 120), `affiliation` (optional, ≤ 120), `is_published` (default **false**), timestamps; unique on
+  type + normalised name + normalised affiliation (generated `name_key` / `affiliation_key`: lower case,
+  single spaces). `leaderboard_results`: `entrant_id` → entrants and `event_slug` → `events_content` (both
+  **ON DELETE RESTRICT**), `points` (integer 0 – 100000), `note` (admin-only, ≤ 200), `is_published`
+  (default **false**), source kind / reference / date; unique on entrant + event. Touch triggers = the
+  admin's version. No total or rank columns. RLS on, no policies, nothing for anon / authenticated.
+- **Code:** pure rules `src/lib/leaderboard.ts` (`rankEntrants`, `parsePoints`, scopes, search), validation
+  `src/lib/cms/leaderboard-form.ts`, services `src/lib/cms/leaderboard.ts`, actions
+  `src/app/admin/leaderboard/actions.ts`, UI `src/components/admin/leaderboard-manager.tsx`, public
+  `src/components/sections/leaderboard-board.tsx`, page `src/app/leaderboard/`.
+- **Public** (`loadLeaderboard`, cache tag `cms:leaderboard`): repository mode, before the migration or page
+  hidden → `null` (entrants and results not read; "will be published once official results are announced").
+  Otherwise published rows only (filtered in the query and again in `buildPublicLeaderboard`, which also drops
+  results of unpublished entrants, unknown events and invalid points). The public query reads only name,
+  affiliation, type, event and points — never notes or sources. Nothing published → "No results have been
+  published yet." A read error → an error notice (logged). The footer link uses `leaderboardVisible()`,
+  which never throws.
+- **Admin** `/admin/leaderboard`: visibility switch, ranking preview (all results, with the public rank /
+  points beside each row), add / edit / publish / delete participants and teams, record / correct / publish /
+  delete results (grouped by event). Every change is re-validated and version-checked on the server;
+  duplicates and "still has results" come back as plain messages. Before the migration the page asks for it.
+- Tests: `cms-leaderboard-schema.test.ts` (PGlite), `cms-leaderboard.test.tsx`.
+
+## Help Desk (2026-12-10, decisions HD-01 … HD-09)
+
+- **Status (2026-12-10):** implemented locally; migration **not applied to production**; application
+  deployment pending. The public form is **closed** today: the privacy notice is not approved, so
+  `publicWritesStatus()` is unavailable.
+- **Migration** `20261214120000_cms_help_desk.sql` (additive). Single-row `help_desk_settings`
+  (`accepting_requests`, default **false**). `help_requests` (personal data): `reference` (`HD-` + 8 Crockford
+  characters, unique), `category` (6 fixed topics), `name` (trimmed, ≤ 100), `contact_email` / `contact_phone`
+  (at least one; format-checked), `event_slug` (optional → `events_content`, ON DELETE SET NULL), `message`
+  (10 – 2000), `status` (`new`, `in-progress`, `resolved`, `closed`), `response` (admin-only, ≤ 2000),
+  `consent_version` + `consented_at`, timestamps, `closed_at`. A trigger keeps `closed_at` in step with the
+  status (set on closing, kept between resolved / closed, cleared on reopening — clients cannot backdate
+  it). **No IP address or other tracking column.** Retention RPCs `cms_count_expired_help_requests()` and
+  `cms_purge_help_requests(batch)` (closed > 90 days ago, oldest first, `skip locked`, 1 – 10000). RLS on,
+  no policies; anon / authenticated get nothing; service role exactly select / insert / update / delete
+  (settings: select / update); functions service role only, SECURITY INVOKER, empty `search_path`.
+- **Code:** rules `src/lib/help-desk.ts` (topics, statuses, `validateHelpRequest`, `validateHelpUpdate`,
+  references, `replyMailto`), services `src/lib/cms/help-desk.ts`, admin view `src/lib/cms/help-desk-view.ts`,
+  public action `src/app/help-desk/actions.ts`, admin actions `src/app/admin/help-desk/actions.ts`, UI
+  `src/components/sections/help-desk-form.tsx`, `src/components/admin/help-desk-manager.tsx`.
+- **Public** `/help-desk` (rendered per request — `connection()` — because the prerequisites are runtime
+  settings): links to the existing Emergency, Contact, Events, Venue and Schedule pages, then the form. The
+  form is shown only when `publicWritesStatus()` is available **and** the switch is on; otherwise "not open
+  yet". The page reads only the switch (cached, tag `cms:help-desk`); no request is ever read publicly.
+- **Submission** (`submitHelpRequest`): prerequisites → field validation (no network, nothing counted) →
+  `guardPublicWrite` (honeypot, ≤ 20 000 characters of text, consent to the current notice version, client
+  address, Turnstile action `help-desk`, database rate limit: 5 per IP / 200 overall per 10 minutes, bucket
+  `help-desk`) → the switch, read fresh → insert. Only the reference is returned. A reference collision is
+  retried (3 attempts). Logs carry error codes only, never form contents. The Turnstile widget is remounted
+  after every attempt (tokens are single-use).
+- **Admin** `/admin/help-desk`: the switch, the list of unmet prerequisites (setting names only), every
+  request (filter by status / topic, search by reference, name, e-mail or phone), status + reply / notes
+  (version-checked), "Reply by e-mail" (`mailto:` with the saved reply — the site sends no e-mail), "Call",
+  delete (confirmed). Before the migration the page asks for it.
+- **Retention:** the Help Desk policy is registered in `src/lib/cms/retention.ts` (Data retention page,
+  `npm run cms:purge`); before the migration it counts 0 and deletes nothing.
+- Tests: `cms-help-desk-schema.test.ts` (PGlite), `cms-help-desk.test.tsx`, `cms-retention.test.tsx`.
+
+## Feedback (2026-12-10, decisions FB-01 … FB-10)
+
+- **Status (2026-12-10):** implemented locally; migration **not applied to production**; application
+  deployment pending. The public form is **closed** today (no approved privacy notice).
+- **Migration** `20261215120000_cms_feedback.sql` (additive). Single-row `feedback_settings`
+  (`accepting_submissions`, default **false**). `feedback_entries`: `rating` (1 – 5), `event_slug` (optional →
+  `events_content`, ON DELETE SET NULL), `comment` (optional, trimmed, ≤ 1000), `publish_consent` (the
+  author's separate permission), `status` (`new`, `reviewed`, `flagged`), `is_published`, `published_at`,
+  `admin_note` (admin-only, ≤ 500), `consent_version` + `consented_at`, timestamps. **No name, contact
+  details or IP address.** Check `feedback_entries_publishable`: published ⇒ permission + comment +
+  `reviewed`. Trigger `cms_feedback_guard`: rating, event, comment, permission and consent can never change
+  after insert (clearing the event by the foreign key is allowed); `published_at` set on publishing, kept,
+  cleared on unpublishing. RLS on, no policies; anon / authenticated get nothing; service role exactly
+  select / insert / update / delete (settings: select / update). No purge functions (retention undecided).
+- **Code:** rules `src/lib/feedback.ts` (ratings, statuses, `validateFeedback`, `validateModeration`,
+  `canPublish`), services `src/lib/cms/feedback.ts`, admin view `src/lib/cms/feedback-view.ts`, public
+  action `src/app/feedback/actions.ts`, admin actions `src/app/admin/feedback/actions.ts`, UI
+  `src/components/sections/feedback-form.tsx`, `src/components/admin/feedback-manager.tsx`. Reuses the Help
+  Desk's honeypot name, event grouping, `cleanMultiline` and prerequisite labels.
+- **Public** `/feedback` (per request — `connection()`): purpose and a Help Desk link, the form (only when
+  `publicWritesStatus()` is available **and** the switch is on; otherwise "not open right now"), then
+  "What participants said" — at most 30 published entries, newest first: stars (`aria-label` "Rated N out
+  of 5"), the comment, the event or "The festival", the publication date. Reads only `rating, event_slug,
+comment, published_at, is_published` with `is_published = true` (cached, tag `cms:feedback`), checked
+  again in `buildPublicFeedback`. A read error leaves the section out (logged).
+- **Submission** (`submitFeedback`): prerequisites → field validation → `guardPublicWrite` (bucket and
+  Turnstile action `feedback`: 5 per IP / 1000 overall per 10 minutes) → the switch, read fresh → insert
+  (always private: status `new`, not published). Nothing is echoed back; logs carry error codes only.
+- **Admin** `/admin/feedback`: the switch and unmet prerequisites, a summary (count, average rating —
+  admin only, published count), filters (status, rating, publication), per entry: Publish (enabled only
+  when publishable; confirmation reminds to check for personal data) / Unpublish, status + note
+  (version-checked), delete (confirmed). Comments are never edited. Every change refreshes `/feedback`.
+- **Retention:** undecided (FB-09) — listed on the Data retention page as pending; nothing is purged.
+- Tests: `cms-feedback-schema.test.ts` (PGlite), `cms-feedback.test.tsx`.
+
+## Lost & Found (2026-12-10, decisions LF-01 … LF-14)
+
+- **Status (2026-12-10):** implemented locally; migration **not applied to production**; application
+  deployment pending. Public reports and claims are **closed** today (no approved privacy notice; switch off).
+- **Migration** `20261217120000_cms_lost_found.sql` (additive). Single-row `lost_found_settings`
+  (`accepting_submissions`, default **false**). `lost_found_items`: `reference` (`LF-` + 8, private),
+  `report_type` (lost / found), `category` (8 values), `item_date`, the reporter's private `title`,
+  `location`, `description`, `reporter_name`, `contact_email` / `contact_phone` (at least one), the
+  administrator's `public_title`, `public_location`, `public_description`, `moderation` (pending / approved /
+  rejected), `status` (open / claimed / returned), `approved_at`, `admin_note` (≤ 1000), consent, timestamps.
+  `lost_found_claims`: item (cascade), `reference` (`LC-` + 8), name, e-mail / phone, `message`, `status`
+  (new / verified / rejected / handed-over), `handed_over_at`, `admin_note`, consent, timestamps.
+  `lost_found_history`: item, claim, `change`, from / to value, `changed_at` — written by triggers only.
+  Triggers: `cms_lost_found_item_guard`, `cms_lost_found_claim_guard` (insert defaults, immutability,
+  claim lifecycle, database-set times), `cms_lost_found_claim_apply` (verified → item Claimed, handover →
+  Returned), `cms_lost_found_item_history` / `cms_lost_found_claim_history`. Retention:
+  `cms_count_expired_lost_found()`, `cms_purge_lost_found(batch)` (SF-09). RLS on, no policies; anon /
+  authenticated get nothing; service role: settings select / update, items and claims select / insert /
+  update / delete, history **select / insert only**; trigger functions not executable by anyone.
+  **No photo, file or IP columns.**
+- **Code:** rules `src/lib/lost-found.ts` (types, categories, statuses, claim lifecycle, validation,
+  personal-information check, references, public filters — no CMS imports), services
+  `src/lib/cms/lost-found.ts`, admin view `src/lib/cms/lost-found-view.ts`, public actions
+  `src/app/lost-found/actions.ts`, admin actions `src/app/admin/lost-found/actions.ts`, UI
+  `src/components/sections/lost-found-forms.tsx`, `src/components/admin/lost-found-manager.tsx`, types
+  `src/types/admin-lost-found.ts`. Cache tag `cms:lost-found` (switch + approved public columns only).
+- **Public** `/lost-found` (per request, `noindex`): search / filter GET form (`q`, `type`, `category`,
+  `status`), "Lost items" and "Found items", `?claim=<id>` → the claim form for that listed item (not
+  returned), the report form — forms only when `publicWritesStatus()` is available **and** the switch is
+  on. Reads `PUBLIC_SELECT` with `moderation = approved` (≤ 300, newest approval first), re-checked in
+  `buildPublicItems`. A read error shows "not available right now" (code logged).
+- **Submission** (`submitLostFoundReport` / `submitLostFoundClaim`): prerequisites → validation →
+  `guardPublicWrite` (`lost-report` / `lost-claim`) → the switch, read fresh → (claims) the item must be
+  approved and not returned → insert with a random reference (collisions retried). Only the reference
+  comes back; logs carry error codes only.
+- **Admin** `/admin/lost-found`: see LF-07. The database's refusals (lifecycle, immutability, missing
+  public text, second handover) are shown in plain words.
+- **Retention:** SF-09 — 30 days after the festival ends; manual purge in `/admin/retention`.
+- Tests: `cms-lost-found-schema.test.ts` (PGlite, incl. as `service_role`), `cms-lost-found.test.tsx`;
+  `cms-security-invariants.test.ts` covers the four tables.
+
+## Digital certificates (2026-12-10, decisions CE-01 … CE-12)
+
+- **Status (2026-12-10):** implemented locally; migration **not applied to production**; application
+  deployment pending. Public verification is **unavailable** today (no approved privacy notice; switch off).
+- **Migration** `20261216120000_cms_certificates.sql` (additive). Single-row `certificate_settings`
+  (`verification_enabled`, default **false**). `certificates`: `certificate_code` (unique, format
+  `ASH-XXXX-XXXX-XXXX-XXXX`, Crockford base-32), `participant_name` (trimmed, 1 – 120),
+  `certificate_type` (7 values), `event_slug` (→ `events_content`, ON DELETE RESTRICT; required except for
+  Volunteer / Organising committee), `issue_date`, `status` (`draft`, `issued`, `revoked`), `issued_at`,
+  `revoked_at`, `admin_note` (≤ 500), source fields, timestamps. **No contact details, no files.** Trigger
+  `cms_certificate_guard`: inserts are drafts; code and creation time never change; after issue the
+  details and source are frozen; only draft → issued → revoked; the database sets the issue / revoke
+  times. `cms_certificate_delete_guard`: only drafts can be deleted. RLS on, no policies; anon /
+  authenticated get nothing; service role exactly select / insert / update / delete (settings: select /
+  update); the trigger functions are not executable by anyone.
+- **Code:** rules `src/lib/certificates.ts` (types, statuses, `newCertificateCode`,
+  `normalizeCertificateCode`, result type), validation `src/lib/cms/certificate-form.ts`, services
+  `src/lib/cms/certificates.ts` (`verifyCertificate`, `verificationAvailable`, admin services), admin view
+  `src/lib/cms/certificate-view.ts`, admin actions `src/app/admin/certificates/actions.ts`, UI
+  `src/components/admin/certificates-manager.tsx`, public page `src/app/verify-certificate/page.tsx`.
+  Limits `CERTIFICATE_VERIFY_LIMITS` in `src/lib/security/limits.ts`; cache tag `cms:certificates`.
+- **Public** `/verify-certificate` (per request, `noindex`): unavailable → a notice, no form. Available → a
+  GET form (`code`) and the result. `verifyCertificate`: prerequisites (database,
+  `RATE_LIMIT_HASH_SECRET`, approved privacy notice) → ID format (no database call if malformed) → client
+  IP → rate limit (`certificate-verify`: 20 per IP / 200 trusted / 2000 overall per 10 minutes; errors fail
+  closed) → the switch, read fresh → an uncached lookup of `certificate_code, participant_name,
+certificate_type, event_slug, issue_date, status` with `status in (issued, revoked)`. Issued → ID, name,
+  type, event, issue date; revoked → only the ID and "revoked"; drafts and unknown IDs → "no issued
+  certificate matches". Logs carry error codes only.
+- **Admin** `/admin/certificates`: the switch and unmet prerequisites, "Add a certificate" (always a
+  draft, fresh random ID; a collision is retried), filters and search, per record: edit (drafts), Issue /
+  Revoke / Delete draft (confirmed, version-checked), the note, the verification link, a possible-duplicate
+  warning. The database's lifecycle refusals are shown in plain words.
+- **No files** (CE-10): the storage buckets that serve files are public-read; certificate PDFs would be
+  publicly fetchable. Retention undecided (CE-11).
+- Tests: `cms-certificates-schema.test.ts` (PGlite), `cms-certificates.test.tsx`.
+
+## Security and data foundation (2026-12-09, decisions SF-01 … SF-11)
+
+Groundwork for the public forms of later phases. The first one is the Help Desk form (Feature 5, below; not deployed), and public writes
+stay off (`publicWritesStatus()`) until every variable is set and the privacy notice is approved.
+
+### Migrations
+
+Both are **applied to the production database** (2026-12-09, verified read-only). Production secrets and
+application deployment are tracked separately in runbook §8.
+
+**`20261210120000_cms_event_timestamps.sql`**
+
+- New columns:
+  - `events_content.starts_at` / `ends_at`
+  - `festival_settings.festival_starts_at` / `festival_ends_at` (all `timestamptz`, nullable)
+- Range checks: an end requires a start and must be after it.
+- Both `*_needs_source` constraints now count the new columns.
+- `cms_save_event`, `cms_restore_event` and `cms_save_settings` are the previous bodies verbatim plus
+  guarded lines. A missing key keeps the stored value; an explicit JSON null clears it.
+- PGlite before/after test: signatures, results, ACLs and constraint text are unchanged apart from the
+  additions.
+
+**`20261210130000_cms_rate_limits.sql`**
+
+- `cms_rate_limits` stores fixed windows. Primary key: bucket, scope (`ip` | `global`), subject,
+  window start.
+- Subjects: a 64-hex HMAC for `ip`, or the literal `global`. Raw addresses are never stored.
+  - The HMAC input is the full IPv4 address, or the client's **IPv6 /64 network**
+    (`rateLimitIpKey` in `cidr.ts`). This stops one IPv6 client from rotating addresses inside its
+    /64 to get a fresh budget.
+  - Trade-off: every device in one /64 shares one per-IP budget. That can be a household, or a
+    campus or carrier network that gives one /64 to many users.
+  - The global limit, the trusted-network check and Turnstile's `remoteip` all use the full address
+    and are unchanged.
+  - A keyed hash is pseudonymisation, not anonymisation: whoever holds the secret can recompute it
+    for a candidate address.
+- Six functions, all service role only, `SECURITY INVOKER`, with `search_path=''`:
+  - `cms_rate_limit_hit`: one atomic upsert, no deletes.
+  - `cms_public_write_hit`: counts the IP first, then the global counter only if the IP hit was
+    allowed.
+  - `_status` and `_clear` (ip scope only).
+  - `cms_count_expired_rate_limits` and `cms_purge_rate_limits` (bounded, `skip locked`).
+- RLS on with no policies. anon and authenticated get nothing; truncate is denied.
+
+### Event and festival times
+
+- Entered in the admin as IST `datetime-local` values (`src/lib/format-ist.ts`, a fixed +05:30
+  offset). Valid years run from one year before to three years after today.
+- The free-text date and time remain what the public pages show. The timestamps are admin-only until
+  a later phase uses them.
+- `checkEventTimeText` shows a **non-blocking** warning when the text and the timestamp disagree.
+  Numeric dates are ambiguous, so they are not checked.
+- Restoring a revision that has no timestamp keys keeps the current timestamps.
+
+### Security library (`src/lib/security/`)
+
+- `client-ip.ts`: production reads `cf-connecting-ip` only; `x-real-ip` is never read.
+- `cidr.ts`: strict trusted-network parsing. Any invalid entry disables the whole list.
+- `turnstile.ts`: siteverify fails closed, with:
+  - an exact hostname allowlist
+  - a 5 s timeout
+  - a maximum token age of 300 s
+  - an action check
+- `rate-limit.ts`: the HMAC subject and typed RPC wrappers.
+- `public-write.ts`: `guardPublicWrite` runs these checks in order:
+  1. availability
+  2. honeypot
+  3. payload (text only, ≤ 20 000 characters)
+  4. consent to the current notice
+  5. client address
+  6. Turnstile
+  7. the database limit
+
+  Nothing is counted for a request that fails an earlier check. A database error rejects the request.
+
+- `limits.ts`: all the numbers.
+
+### Admin sign-in (`src/lib/admin/login-limiter.ts`)
+
+- The database counters work on top of the 10.1 in-memory throttle: the account is locked if either
+  one says so.
+- The in-memory throttle always records. Every database failure is logged and falls back to it.
+- `probeLoginLimiter` drives the dashboard notice.
+- The client key is the IPv4 address or the IPv6 /64 network.
+- **Known limitation, both counters:** the per-client and the global counter both use
+  check-then-record. Nothing is reserved atomically before the password check.
+  - A concurrent burst can exceed both thresholds (more than 5 per client, more than 50 overall)
+    before any of its failures is recorded. Only the next request is blocked.
+  - The size of the burst is bounded only by the attacker's concurrency and platform capacity.
+  - `admin-login-limiter.test.ts` shows this for both counters.
+- **Known limitation, memory fallback:** the in-memory throttle is isolate-local on Cloudflare
+  Workers. It is not shared between isolates or locations, and is reset when an isolate is recycled.
+  In memory-only mode the deployment-wide limit can therefore be much higher than 5 / 50. Only the
+  database counters are shared.
+
+### Retention
+
+- `src/lib/cms/retention.ts` (registry and bounded purge), `/admin/retention` (the only way to purge
+  production), and `npm run cms:purge` (**disposable test projects only**; refuses production, reads no
+  `.env`, see runbook §9; a dry run by default, `--live` deletes).
+- Manual only.
+- Reports "complete" only when the remaining count is measured as 0; otherwise "incomplete", with a
+  "Continue purge" option.
+
+### Privacy
+
+- `src/data/privacy.ts` is `null`, so `/privacy` shows a placeholder and no consent is possible.
+- The footer has a separate "Legal" list.
+- The review draft is `docs/privacy/privacy-notice-draft.md`. It is never published.
+
+### Tests
+
+- `cms-event-timestamps-schema`, `cms-rate-limits-schema`, `cms-rate-limits-permissions` (PGlite)
+- `event-timestamps`
+- `security-network`, `security-turnstile`, `security-public-write`
+- `admin-login-limiter`, `cms-retention`, `privacy-page`
+- `tests/supabase/rate-limit-concurrency.test.ts`: runs only against a disposable project and refuses
+  production.
+
 ## Environment
 
 | Variable                             | Needed for                  | Notes                                                                          |
@@ -536,14 +934,22 @@ strict-origin-when-cross-origin`, `X-Frame-Options: DENY` (`next.config.ts`). No
 | `CMS_CONTENT_SOURCE`                 | 10.2 public content         | `repository` (default) or `database`.                                          |
 | `SUPABASE_URL`                       | 10.2 database / storage     | `https://<project>.supabase.co` (http only for a local Supabase). Server-only. |
 | `SUPABASE_SERVICE_ROLE_KEY`          | 10.2 database / storage     | Service-role (secret) key. **Server-only — never `NEXT_PUBLIC_`.**             |
+| Security foundation variables        | Rate limits, Turnstile      | See [runbook §1](../operations/runbook.md#1-configuration).                    |
 
 ## Next milestones
 
-| Milestone | Scope                                                                                                                                                                                                          |
-| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 10.2      | Done — Supabase schema and storage, idempotent seed, database-backed data layer through `buildEvent()`, targeted revalidation helper.                                                                          |
-| 10.3      | Done — event editor with server-side validation, atomic save (`cms_save_event`), optimistic concurrency, revisions with restore, targeted refresh (proxy slug guard).                                          |
-| 10.4      | Done — committed `4e381a0` (2026-10-10): schema, validation, media service, public rendering, admin panels, cleanup; final QA 10.4.7 passed.                                                                   |
-| 10.5      | Done — committed `205ffcf` (2026-10-10; migration applied 2026-10-10): festival settings — contact, social links, Cultural Night dates, schedule times / venues, taglines. Schedule day tabs deferred (OD-04). |
-| 10.6      | Done — committed `79d11a2` (2026-10-11; migration applied 2026-10-10): Gallery (official images via the 10.4 pipeline) and Team (names, roles, groups; no photos), draft / published, ordered.                 |
-| 10.7      | Done (2026-10-11) — QA, security review (headers, invariants test, secret scan, live permissions, audit), restore drill, runbook ([docs/operations/runbook.md](../operations/runbook.md)).                     |
+| Milestone | Scope                                                                                                                                                                                                                                    |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 10.2      | Done — Supabase schema and storage, idempotent seed, database-backed data layer through `buildEvent()`, targeted revalidation helper.                                                                                                    |
+| 10.3      | Done — event editor with server-side validation, atomic save (`cms_save_event`), optimistic concurrency, revisions with restore, targeted refresh (proxy slug guard).                                                                    |
+| 10.4      | Done — committed `4e381a0` (2026-10-10): schema, validation, media service, public rendering, admin panels, cleanup; final QA 10.4.7 passed.                                                                                             |
+| 10.5      | Done — committed `205ffcf` (2026-10-10; migration applied 2026-10-10): festival settings — contact, social links, Cultural Night dates, schedule times / venues, taglines. Schedule day tabs deferred (OD-04).                           |
+| 10.6      | Done — committed `79d11a2` (2026-10-11; migration applied 2026-10-10): Gallery (official images via the 10.4 pipeline) and Team (names, roles, groups; no photos), draft / published, ordered.                                           |
+| 10.7      | Done (2026-10-11) — QA, security review (headers, invariants test, secret scan, live permissions, audit), restore drill, runbook ([docs/operations/runbook.md](../operations/runbook.md)).                                               |
+| Team dir. | Implemented locally (TD-01 … TD-07). Database: `20261211120000` applied to production (2026-12-09). Application: deployment pending.                                                                                                     |
+| Emergency | Implemented locally (EC-01 … EC-07). Database: `20261212120000` applied to production (2026-12-09). Application: deployment pending.                                                                                                     |
+| Leaderb.  | Implemented locally (LB-01 … LB-08). Database: `20261213120000` **not applied** (needs approval). Application: deployment pending.                                                                                                       |
+| Help Desk | Implemented locally (HD-01 … HD-09). Database: `20261214120000` **not applied** (needs approval). Public form closed until every security prerequisite is met. Application: deployment pending.                                          |
+| Feedback  | Implemented locally (FB-01 … FB-10). Database: `20261215120000` **not applied** (needs approval). Public form closed until every security prerequisite is met; retention period pending (FB-09). Application: deployment pending.        |
+| Certif.   | Implemented locally (CE-01 … CE-12). Database: `20261216120000` **not applied** (needs approval). Public verification unavailable until the prerequisites are met and the admin turns it on. Application: deployment pending.            |
+| Lost & F. | Implemented locally (LF-01 … LF-14). Database: `20261217120000` **not applied** (needs approval). Public reports and claims closed until every security prerequisite is met and the admin enables them. Application: deployment pending. |

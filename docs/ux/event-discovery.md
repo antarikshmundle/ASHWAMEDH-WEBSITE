@@ -107,6 +107,7 @@ Field names follow the Phase 6 data model (`EventRecord`, see [../content/event-
 | `eligibility`          | **Eligibility** tab — one paragraph per item                                                                         | "Eligibility details coming soon."                     |
 | `coordinators`         | **Coordinator** tab                                                                                                  | "Coordinator details will be announced."               |
 | `registrationDeadline` | Small line under the CTA row, **only while registration is open**                                                    | Hidden (CTA already says "Registration Opening Soon")  |
+| `startsAt`, `endsAt`   | Countdown under the chips (Feature 3, CD-01): "Starts in" → "Live now — ends in" → "This event has ended"; IST       | Hidden (no countdown); the chip keeps the free text    |
 | `registrationLink`     | "Register Now" (primary CTA) — official Google Form, active only with `status` `"open"` (D7-1, D7-3)                 | CTA disabled: "Registration Opening Soon"              |
 | `pdf`                  | "View Guidelines PDF" (secondary CTA) — `https://` URL or `/docs/…` file (D7-8)                                      | CTA disabled: "Guidelines PDF Coming Soon"             |
 | `status`               | `not-open` / `open` / `closed` — drives the CTA state; no "Completed" state (D7-4)                                   | Treated as not yet open                                |

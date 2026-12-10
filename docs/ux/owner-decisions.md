@@ -6,16 +6,24 @@ A locked decision changes only with explicit owner approval or when official inf
 
 ## Content conflicts found in the reference
 
-| ID    | Topic                                  | Reference shows                                                                 | Locked decision                                                                                                                                                                  |
-| ----- | -------------------------------------- | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| OD-01 | "Ideathon"                             | Card + sidebar "Ideathon"                                                       | Use the official name **"Business Ideathon"** (Industrial IoT).                                                                                                                  |
-| OD-02 | "Project Exhibition"                   | Card + sidebar "Project Exhibition", meta "Individual/Team"                     | Use the official name **"Project Competition"** (Electrical / E&P). Meta values TBA.                                                                                             |
-| OD-03 | Hackathon description and "Team Event" | "A 24-hour coding challenge…"; chip "Team Event"; all cards "Team Event"        | `description` and `teamSize` stay `null` → "Details coming soon." / TBA until officially confirmed. Never invented.                                                              |
-| OD-04 | Schedule day count                     | Day 1 – Day 4 tabs                                                              | Day count stays **TBA**. **No day tabs** until the official number of days is confirmed.                                                                                         |
-| OD-05 | Schedule venue names                   | "Venue TBA", "Various Venues", "Main Stage", "Sports Ground", "Main Auditorium" | Every schedule venue = **TBA**. Reference venue names are never used.                                                                                                            |
-| OD-06 | Campus map locations / pins            | 7 legend items + pins on a 3D campus                                            | **Abstract map treatment allowed**; **no** invented pins, locations, labels or legend.                                                                                           |
-| OD-07 | Marketing taglines                     | See list below                                                                  | Reference taglines are **not official copy**. Their copy areas remain as approved placeholders / "Coming Soon" until official copy is approved. Reference text is never shipped. |
-| OD-08 | Social icons / handles                 | Three icons in footer                                                           | Icons **hidden** until official handles are provided.                                                                                                                            |
+| ID    | Topic                                  | Reference shows                                                                 | Locked decision                                                                                                                                                                                        |
+| ----- | -------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| OD-01 | "Ideathon"                             | Card + sidebar "Ideathon"                                                       | Use the official name **"Business Ideathon"** (Industrial IoT).                                                                                                                                        |
+| OD-02 | "Project Exhibition"                   | Card + sidebar "Project Exhibition", meta "Individual/Team"                     | Use the official name **"Project Competition"** (Electrical / E&P). Meta values TBA.                                                                                                                   |
+| OD-03 | Hackathon description and "Team Event" | "A 24-hour coding challenge…"; chip "Team Event"; all cards "Team Event"        | `description` and `teamSize` stay `null` → "Details coming soon." / TBA until officially confirmed. Never invented.                                                                                    |
+| OD-04 | Schedule day count                     | Day 1 – Day 4 tabs                                                              | Day count stays **TBA**. **No day tabs** until the official number of days is confirmed.                                                                                                               |
+| OD-05 | Schedule venue names                   | "Venue TBA", "Various Venues", "Main Stage", "Sports Ground", "Main Auditorium" | Every schedule venue = **TBA**. Reference venue names are never used.                                                                                                                                  |
+| OD-06 | Campus map locations / pins            | 7 legend items + pins on a 3D campus                                            | **Abstract map treatment allowed**; **no** invented pins, locations, labels or legend. Exception: the existing PCE Campus Navigator is embedded and linked out — details in the **OD-06** notes below. |
+| OD-07 | Marketing taglines                     | See list below                                                                  | Reference taglines are **not official copy**. Their copy areas remain as approved placeholders / "Coming Soon" until official copy is approved. Reference text is never shipped.                       |
+| OD-08 | Social icons / handles                 | Three icons in footer                                                           | Icons **hidden** until official handles are provided.                                                                                                                                                  |
+
+**OD-06: Campus Navigator exception** (link-out approved 2026-10-10; embed approved 2026-12-09).
+
+- Ashwamedh embeds the existing PCE Campus Navigator (`src/data/venue.ts`) inside the shared Campus Map section, on both the homepage and `/venue`.
+- The Navigator stays a separate application, independently hosted and maintained. It is **not** merged into or rebuilt inside Ashwamedh.
+- The "Open Campus Navigator" external link (new tab) remains available as the fallback and the full-app experience.
+- Embedding depends on the Navigator allowing framing through its response headers (no `X-Frame-Options` / CSP `frame-ancestors` that blocks this site). If it stops allowing it, the frame cannot be shown and the external link is the way in.
+- Event venues are still not mapped by Ashwamedh until official; the rest of OD-06 is unchanged.
 
 **OD-07: copy areas covered.** Each area keeps its place in the layout. None of the reference text below is shipped.
 
@@ -57,6 +65,22 @@ placeholder is used instead.
 > - Navbar "Coming Soon": disabled and non-clickable
 > - Hero "Scroll to explore": functional
 > - No fake redirects or placeholder destinations
+
+**OD-17: Sponsors & Partners** (approved 2026-12-09). It extends OD-11; the rest of the homepage order is unchanged.
+
+- **Placement:** one homepage section **after the Venue / Campus Map preview and before the Footer**. No
+  Sponsors page and no navbar or footer link.
+- **Visibility:** the section renders nothing unless at least one **enabled** category has a **published**
+  sponsor with a logo. No empty category headings.
+- **Categories are fully dynamic:** the admin creates, edits, reorders, enables / disables and deletes them.
+  None are built in or seeded; new categories start **OFF**. A category that still has sponsors cannot be
+  deleted (move or remove its sponsors first). Each category has a display style (featured, large, medium,
+  compact) that sets its visual prominence, independent of its name.
+- **Light plate:** optional **per sponsor**, set in the admin. Only that sponsor's logo gets the light
+  background.
+- **Logo formats:** JPEG, PNG and WebP only. **No SVG.**
+- **No fake sponsors:** no placeholder, sample or invented sponsor records, names, logos or descriptions.
+  Every sponsor needs its official source (as Gallery and Team).
 
 ## Events and Cultural Night
 

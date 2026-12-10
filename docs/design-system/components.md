@@ -141,9 +141,11 @@ palette in [colors.md](colors.md#chip-palette-ds-07).
 
 | Part               | Rule                                                                                                                        |
 | ------------------ | --------------------------------------------------------------------------------------------------------------------------- |
-| Container          | `radius.xl`, `bg.surface`, 1 px `border.default`, aspect 16 : 9 desktop / 4 : 3 mobile                                      |
+| Container          | `radius.xl`, `bg.surface`, 1 px `border.default`, aspect 3 : 4 mobile / 16 : 9 from `sm` / 21 : 9 from `lg`                 |
 | Map art            | Abstract isometric/line campus treatment in `border.strong` / `text.disabled` tones. **No pins, labels or legend** (OD-06). |
-| Status             | `text.body-sm`, `text.muted`: "Venue details coming soon."                                                                  |
+| Map embed          | Iframe loading the independently hosted PCE Campus Navigator, filling the map area; the map art stays behind it             |
+| Primary action     | CTA "Open Campus Navigator" (external, new tab) on homepage and `/venue`. No status line or loading fallback message.       |
+| Secondary action   | CTA "View Campus Map" → `/venue`, homepage only                                                                             |
 | Future legend slot | Right column (desktop) / below (mobile); reserved, not rendered until official                                              |
 
 ## Footer (panel 09)

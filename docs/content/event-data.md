@@ -58,6 +58,7 @@ export const eventDetails: Partial<Record<EventSlug, EventDetailsInput>> = {
 | `teamSize`                                           | "Team Size" chip           | The official wording, e.g. `"2–4 members"`                                   |
 | `registrationFee`                                    | "Registration Fee" chip    | The official wording, e.g. `"₹100 per team"`                                 |
 | `date`, `time`                                       | "Date & Time" chip, card   | Official wording (free text); both optional                                  |
+| `startsAt`, `endsAt`                                 | Event countdown (detail)   | Structured IST times from the admin (CMS only); canonical UTC ISO or `null`  |
 | `venue`                                              | "Venue" chip + Venue tab   | Official venue name                                                          |
 | `coordinators`                                       | Coordinator tab            | `{ name, phone, email }` — `phone` / `email` may be `null`                   |
 | `image`                                              | Card + detail header       | A file in `public/images/events/`, written as `/images/events/<file>`        |
