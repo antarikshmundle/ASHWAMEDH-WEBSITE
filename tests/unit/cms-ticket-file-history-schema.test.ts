@@ -78,7 +78,7 @@ beforeAll(async () => {
     await db.exec(readFileSync(join(MIGRATIONS, file), "utf8"));
   // An event with a source may carry media (events_content_content_needs_source).
   await db.query(
-    "insert into public.events_content (event_slug, source_kind, source_reference, source_date) values ('hackathon', $1, $2, $3)",
+    "insert into public.events_content (event_slug, source_kind, source_reference, source_date) values ('zero-code', $1, $2, $3)",
     [SOURCE.source_kind, SOURCE.source_reference, SOURCE.source_date],
   );
 }, 60_000);
@@ -172,8 +172,8 @@ describe("ticket file id is history, not a foreign key", () => {
   });
 
   it("event media: a linked file cannot be deleted; once detached and purged, the ticket is unchanged", async () => {
-    await claimed(20, "image", `events/hackathon/${uuid(20)}.png`, "hackathon");
-    const { r } = (await finalizeEvent(20, "hackathon", await eventVersion("hackathon"))).rows[0]!;
+    await claimed(20, "image", `events/zero-code/${uuid(20)}.png`, "zero-code");
+    const { r } = (await finalizeEvent(20, "zero-code", await eventVersion("zero-code"))).rows[0]!;
     expect(r.repeated).toBe(false);
 
     // Linked as the event image: the database refuses the delete.
@@ -183,8 +183,8 @@ describe("ticket file id is history, not a foreign key", () => {
 
     // Unlink the image (the file is detached), then purge it.
     await db.query(
-      "select public.cms_set_event_media('hackathon', $1::timestamptz, 'image', null)",
-      [await eventVersion("hackathon")],
+      "select public.cms_set_event_media('zero-code', $1::timestamptz, 'image', null)",
+      [await eventVersion("zero-code")],
     );
     const before = await ticketJson(20);
     expect(JSON.parse(before)).toMatchObject({ status: "finalized", file_id: r.file_id });
@@ -192,7 +192,7 @@ describe("ticket file id is history, not a foreign key", () => {
     expect(await ticketJson(20)).toBe(before);
 
     // Repeat after the purge: still answers with the historical id.
-    const again = (await finalizeEvent(20, "hackathon", "2000-01-01Z")).rows[0]!.r;
+    const again = (await finalizeEvent(20, "zero-code", "2000-01-01Z")).rows[0]!.r;
     expect(again).toMatchObject({ file_id: r.file_id, repeated: true });
     expect(await ticketJson(20)).toBe(before);
   });

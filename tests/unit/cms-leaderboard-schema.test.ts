@@ -38,7 +38,7 @@ const result = (n: number, entrantN: number, over: object = {}) =>
   insert("leaderboard_results", {
     id: uuid(n),
     entrant_id: uuid(entrantN),
-    event_slug: "hackathon",
+    event_slug: "zero-code",
     points: 10,
     source_kind: "official-pdf",
     source_reference: "Result sheet",
@@ -60,7 +60,7 @@ beforeAll(async () => {
   for (const file of files) await db.exec(readFileSync(join(MIGRATIONS, file), "utf8"));
   // Results reference events_content (the seed creates one row per inventory event).
   await db.exec(
-    "insert into public.events_content (event_slug) values ('hackathon'), ('debate'), ('cricket')",
+    "insert into public.events_content (event_slug) values ('zero-code'), ('extempore'), ('cricket')",
   );
 }, 60_000);
 afterAll(() => db?.close());
@@ -126,7 +126,7 @@ describe("results", () => {
   it("one result per entrant and event; unknown events and entrants are refused", async () => {
     expect(await result(210, 20)).toBe("");
     expect(await result(211, 20)).toMatch(/leaderboard_results_one_per_event/);
-    expect(await result(212, 20, { event_slug: "debate" })).toBe("");
+    expect(await result(212, 20, { event_slug: "extempore" })).toBe("");
     expect(await result(213, 20, { event_slug: "not-an-event" })).toMatch(/foreign key/);
     expect(await result(214, 999)).toMatch(/foreign key/);
   });
@@ -155,7 +155,7 @@ describe("results", () => {
       "",
     );
     // An event with results cannot be removed from events_content either.
-    expect(await fails("delete from public.events_content where event_slug = 'hackathon'")).toMatch(
+    expect(await fails("delete from public.events_content where event_slug = 'zero-code'")).toMatch(
       /foreign key/,
     );
   });

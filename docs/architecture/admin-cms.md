@@ -220,7 +220,7 @@ from the repository) and its admin editor asks for the seed.
 
 | Route                  | What it does                                                                                                                                 |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/admin/events`        | The 41 frozen events by vertical: content entered or all TBA, registration status, last update (IST).                                        |
+| `/admin/events`        | The 39 frozen events (INV-03) by vertical: content entered or all TBA, registration status, last update (IST).                               |
 | `/admin/events/[slug]` | Editor for one event. Identity (name, vertical, department, slug) is shown read-only. Unknown slugs 404; there is no way to create an event. |
 
 Both call `requireAdmin()`; the proxy also redirects signed-out requests. A notice says when the public site
@@ -265,7 +265,7 @@ not re-render such a page once its tag is expired — it keeps serving the old p
 therefore has `dynamicParams = true`, and `src/proxy.ts` lets only exact inventory / former slugs reach the
 route; any other value (unknown, wrongly cased, encoded) is rewritten to the 404 page. Without the guard,
 every unknown URL would be rendered and cached on disk, and on case-insensitive file systems a URL such
-as `/events/Hackathon` would overwrite the real page's cache entry. Verified: after a save, the next visit
+as `/events/Hackathon` (example from the former inventory; any live slug behaves the same) would overwrite the real page's cache entry. Verified: after a save, the next visit
 to that event (and its listing) shows the new content; other event pages stay cached; unknown URLs return
 404 and add nothing to the route cache.
 

@@ -502,7 +502,7 @@ describe("finalizeMediaUpload", () => {
     expect(await finalize()).toMatchObject({ reason: "rejected" });
     stored = ticket({ status: "processing" });
     expect(await finalize()).toMatchObject({ reason: "busy" });
-    stored = ticket({ event_slug: "hackathon" });
+    stored = ticket({ event_slug: "zero-code" });
     expect(await finalize()).toMatchObject({ reason: "invalid" });
     stored = ticket({ kind: "guidelines" });
     expect(await finalize()).toMatchObject({ reason: "invalid" });

@@ -78,11 +78,11 @@ beforeAll(async () => {
     .filter((f) => f.endsWith(".sql"))
     .sort())
     await db.exec(readFileSync(join(MIGRATIONS, file), "utf8"));
-  for (const slug of ["hackathon", "debate", "rocketry", "chess"])
+  for (const slug of ["zero-code", "extempore", "rocketry", "chess"])
     await db.query("insert into public.events_content (event_slug) values ($1)", [slug]);
-  // hackathon and debate have a source (content allowed); rocketry stays all-TBA.
+  // zero-code and extempore have a source (content allowed); rocketry stays all-TBA.
   await db.exec(
-    `update public.events_content set ${SOURCE} where event_slug in ('hackathon','debate','chess')`,
+    `update public.events_content set ${SOURCE} where event_slug in ('zero-code','extempore','chess')`,
   );
 }, 60_000);
 afterAll(() => db?.close());
@@ -115,8 +115,8 @@ describe("media migration — buckets and files", () => {
   });
 
   it("requires image dimensions within 4096 × 4096 and 16 megapixels (D6); none for PDFs", async () => {
-    expect(await addFile(10, "hackathon", "image", { width: 4000, height: 4000 })).toBe(uuid(10));
-    expect(await addFile(11, "hackathon", "image", { width: 4096, height: 3906 })).toBe(uuid(11));
+    expect(await addFile(10, "zero-code", "image", { width: 4000, height: 4000 })).toBe(uuid(10));
+    expect(await addFile(11, "zero-code", "image", { width: 4096, height: 3906 })).toBe(uuid(11));
     for (const [n, dims] of [
       [12, { width: 4096, height: 4096 }],
       [13, { width: 4097, height: 100 }],
@@ -124,11 +124,11 @@ describe("media migration — buckets and files", () => {
       [15, { width: 0, height: 600 }],
     ] as const)
       expect(
-        await addFile(n, "hackathon", "image", dims).catch((e: Error) => e.message),
+        await addFile(n, "zero-code", "image", dims).catch((e: Error) => e.message),
         JSON.stringify(dims),
       ).toMatch(/cms_files_dimensions/);
     expect(
-      await addFile(16, "hackathon", "document", { width: 10, height: 10 }).catch(
+      await addFile(16, "zero-code", "document", { width: 10, height: 10 }).catch(
         (e: Error) => e.message,
       ),
     ).toMatch(/cms_files_dimensions/);
@@ -144,31 +144,31 @@ describe("media migration — attach, replace, remove", () => {
   });
 
   it("refuses files of another event, the wrong category and unknown kinds", async () => {
-    const other = await addFile(21, "debate", "document");
-    const image = await addFile(22, "hackathon", "image");
-    expect(await setMedia("hackathon", "guidelines", other).catch((e: Error) => e.message)).toMatch(
+    const other = await addFile(21, "extempore", "document");
+    const image = await addFile(22, "zero-code", "image");
+    expect(await setMedia("zero-code", "guidelines", other).catch((e: Error) => e.message)).toMatch(
       /cms_file_not_for_event/,
     );
-    expect(await setMedia("hackathon", "guidelines", image).catch((e: Error) => e.message)).toMatch(
+    expect(await setMedia("zero-code", "guidelines", image).catch((e: Error) => e.message)).toMatch(
       /must reference a document/,
     );
-    expect(await setMedia("hackathon", "video", image).catch((e: Error) => e.message)).toMatch(
+    expect(await setMedia("zero-code", "video", image).catch((e: Error) => e.message)).toMatch(
       /cms_invalid_kind/,
     );
   });
 
   it("attaches a PDF in place of an external link, keeping the link in the revision (D2)", async () => {
     await db.exec(
-      "update public.events_content set guidelines_url = 'https://example.org/rules.pdf' where event_slug = 'hackathon'",
+      "update public.events_content set guidelines_url = 'https://example.org/rules.pdf' where event_slug = 'zero-code'",
     );
-    const pdf = await addFile(23, "hackathon", "document");
-    await setMedia("hackathon", "guidelines", pdf);
+    const pdf = await addFile(23, "zero-code", "document");
+    await setMedia("zero-code", "guidelines", pdf);
     const row = await one<Record<string, unknown>>(
-      "select guidelines_file_id, guidelines_url from public.events_content where event_slug = 'hackathon'",
+      "select guidelines_file_id, guidelines_url from public.events_content where event_slug = 'zero-code'",
     );
     expect(row).toEqual({ guidelines_file_id: pdf, guidelines_url: null });
     const revision = await one<{ content: Record<string, unknown> }>(
-      "select content from public.events_content_revisions where event_slug = 'hackathon' order by saved_at desc limit 1",
+      "select content from public.events_content_revisions where event_slug = 'zero-code' order by saved_at desc limit 1",
     );
     expect(revision.content).toMatchObject({
       guidelines_url: "https://example.org/rules.pdf",
@@ -183,8 +183,8 @@ describe("media migration — attach, replace, remove", () => {
 
   it("replacing detaches the old file (grace starts) and never deletes it", async () => {
     const old = uuid(23);
-    const replacement = await addFile(24, "hackathon", "document");
-    await setMedia("hackathon", "guidelines", replacement);
+    const replacement = await addFile(24, "zero-code", "document");
+    await setMedia("zero-code", "guidelines", replacement);
     const files = await db.query<{ id: string; detached_at: string | null }>(
       "select id, detached_at from public.cms_files where id in ($1, $2) order by id",
       [old, replacement],
@@ -203,18 +203,18 @@ describe("media migration — attach, replace, remove", () => {
   });
 
   it("rejects a stale version and changes nothing", async () => {
-    const before = await version("hackathon");
+    const before = await version("zero-code");
     const message = await fails(
-      "select public.cms_set_event_media('hackathon', '2000-01-01Z', 'guidelines', null)",
+      "select public.cms_set_event_media('zero-code', '2000-01-01Z', 'guidelines', null)",
     );
     expect(message).toMatch(/cms_version_conflict/);
-    expect(await version("hackathon")).toBe(before);
+    expect(await version("zero-code")).toBe(before);
   });
 
   it("removing returns the event to Coming Soon and detaches the file", async () => {
-    await setMedia("hackathon", "guidelines", null);
+    await setMedia("zero-code", "guidelines", null);
     const row = await one<Record<string, unknown>>(
-      "select guidelines_file_id, guidelines_url from public.events_content where event_slug = 'hackathon'",
+      "select guidelines_file_id, guidelines_url from public.events_content where event_slug = 'zero-code'",
     );
     expect(row).toEqual({ guidelines_file_id: null, guidelines_url: null });
     const file = await one<{ detached_at: string | null }>(
@@ -226,13 +226,13 @@ describe("media migration — attach, replace, remove", () => {
 
   it("an image replaces an /images/events path the same way", async () => {
     await db.exec(
-      "update public.events_content set image_path = '/images/events/debate.webp' where event_slug = 'debate'",
+      "update public.events_content set image_path = '/images/events/extempore.webp' where event_slug = 'extempore'",
     );
-    const image = await addFile(25, "debate", "image");
-    await setMedia("debate", "image", image);
+    const image = await addFile(25, "extempore", "image");
+    await setMedia("extempore", "image", image);
     expect(
       await one(
-        "select image_file_id, image_path from public.events_content where event_slug = 'debate'",
+        "select image_file_id, image_path from public.events_content where event_slug = 'extempore'",
       ),
     ).toEqual({
       image_file_id: image,
@@ -265,7 +265,7 @@ describe("media migration — upload tickets and finalize", () => {
     expect(await ticket(40, "chess", "guidelines", "pdf")).toBe("");
     expect(
       await fails(
-        "insert into public.cms_upload_tickets (event_slug, kind, object_path, original_name, declared_type, declared_size) values ('chess','guidelines','events/debate/" +
+        "insert into public.cms_upload_tickets (event_slug, kind, object_path, original_name, declared_type, declared_size) values ('chess','guidelines','events/extempore/" +
           uuid(41) +
           ".pdf','x.pdf','application/pdf',10)",
       ),
@@ -293,7 +293,7 @@ describe("media migration — upload tickets and finalize", () => {
       `update public.cms_upload_tickets set status = 'processing', processing_at = now() where id = '${uuid(40)}'`,
     );
     expect(
-      await finalize(40, "debate", "guidelines", v, pdfFile).catch((e: Error) => e.message),
+      await finalize(40, "extempore", "guidelines", v, pdfFile).catch((e: Error) => e.message),
     ).toMatch(/cms_invalid_ticket/);
     expect(await finalize(40, "chess", "image", v, pdfFile).catch((e: Error) => e.message)).toMatch(
       /cms_invalid_ticket/,
@@ -361,50 +361,52 @@ describe("media migration — upload tickets and finalize", () => {
 
 describe("media migration — restore with media links (D5)", () => {
   it("restores a still-existing file link and reports a missing one", async () => {
-    const image = await addFile(60, "debate", "image");
-    await setMedia("debate", "image", image);
+    const image = await addFile(60, "extempore", "image");
+    await setMedia("extempore", "image", image);
     const revisionWithImage = await one<{ id: string }>(
-      "select id from public.events_content_revisions where event_slug = 'debate' order by saved_at desc limit 1",
+      "select id from public.events_content_revisions where event_slug = 'extempore' order by saved_at desc limit 1",
     );
     // The revision recorded before attaching uuid(60) holds uuid(25), the previous image.
-    await setMedia("debate", "image", null);
+    await setMedia("extempore", "image", null);
     const restored = await one<{ r: { missing: string[] } }>(
-      "select public.cms_restore_event('debate', $1::timestamptz, $2::uuid) as r",
-      [await version("debate"), revisionWithImage.id],
+      "select public.cms_restore_event('extempore', $1::timestamptz, $2::uuid) as r",
+      [await version("extempore"), revisionWithImage.id],
     );
     expect(restored.r.missing).toEqual([]);
     expect(
-      await one("select image_file_id from public.events_content where event_slug = 'debate'"),
+      await one("select image_file_id from public.events_content where event_slug = 'extempore'"),
     ).toEqual({ image_file_id: uuid(25) });
 
     // Now make the file disappear: detach it, delete it, and restore the same revision again.
-    await setMedia("debate", "image", null);
+    await setMedia("extempore", "image", null);
     expect(await fails("delete from public.cms_files where id = $1", [uuid(25)])).toBe("");
     const again = await one<{ r: { missing: string[] } }>(
-      "select public.cms_restore_event('debate', $1::timestamptz, $2::uuid) as r",
-      [await version("debate"), revisionWithImage.id],
+      "select public.cms_restore_event('extempore', $1::timestamptz, $2::uuid) as r",
+      [await version("extempore"), revisionWithImage.id],
     );
     expect(again.r.missing).toEqual(["image"]);
     expect(
-      await one("select image_file_id from public.events_content where event_slug = 'debate'"),
+      await one("select image_file_id from public.events_content where event_slug = 'extempore'"),
     ).toEqual({ image_file_id: null });
   });
 
   it("refuses a revision of another event and a stale version", async () => {
     const other = await one<{ id: string }>(
-      "select id from public.events_content_revisions where event_slug = 'hackathon' limit 1",
+      "select id from public.events_content_revisions where event_slug = 'zero-code' limit 1",
     );
     expect(
-      await fails("select public.cms_restore_event('debate', $1::timestamptz, $2::uuid)", [
-        await version("debate"),
+      await fails("select public.cms_restore_event('extempore', $1::timestamptz, $2::uuid)", [
+        await version("extempore"),
         other.id,
       ]),
     ).toMatch(/cms_unknown_revision/);
     const own = await one<{ id: string }>(
-      "select id from public.events_content_revisions where event_slug = 'debate' limit 1",
+      "select id from public.events_content_revisions where event_slug = 'extempore' limit 1",
     );
     expect(
-      await fails("select public.cms_restore_event('debate', '2000-01-01Z', $1::uuid)", [own.id]),
+      await fails("select public.cms_restore_event('extempore', '2000-01-01Z', $1::uuid)", [
+        own.id,
+      ]),
     ).toMatch(/cms_version_conflict/);
   });
 });

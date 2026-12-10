@@ -28,7 +28,7 @@ const create = (n: number, over: Record<string, unknown> = {}) => {
     certificate_code: code(n),
     participant_name: "Asha Patil",
     certificate_type: "participation",
-    event_slug: "hackathon",
+    event_slug: "zero-code",
     issue_date: "2026-12-01",
     source_kind: "official-pdf",
     source_reference: "Hackathon participant list",
@@ -63,7 +63,9 @@ beforeAll(async () => {
     .sort();
   expect(files).toContain(MIGRATION);
   for (const file of files) await db.exec(readFileSync(join(MIGRATIONS, file), "utf8"));
-  await db.exec("insert into public.events_content (event_slug) values ('hackathon'), ('debate')");
+  await db.exec(
+    "insert into public.events_content (event_slug) values ('zero-code'), ('extempore')",
+  );
 }, 60_000);
 afterAll(() => db?.close());
 
@@ -133,7 +135,7 @@ describe("certificates schema", () => {
     for (const set of [
       "participant_name = 'Someone Else'",
       "certificate_type = 'first-place'",
-      "event_slug = 'debate'",
+      "event_slug = 'extempore'",
       "issue_date = '2026-11-01'",
       "source_reference = 'Other list'",
       "certificate_code = 'ASH-0000-0000-0000-9999'",
@@ -155,7 +157,7 @@ describe("certificates schema", () => {
     );
     expect(await create(6)).toBe("");
     expect(await fails("delete from public.certificates where id = $1", [uuid(6)])).toBe("");
-    expect(await fails("delete from public.events_content where event_slug = 'hackathon'")).toMatch(
+    expect(await fails("delete from public.events_content where event_slug = 'zero-code'")).toMatch(
       /foreign key/,
     );
   });

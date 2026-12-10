@@ -296,10 +296,10 @@ describe("events", () => {
     reference: "rules.pdf",
     date: "2026-11-02",
   };
-  const hackathon = eventInventory.find((e) => e.slug === "hackathon")!;
+  const zeroCode = eventInventory.find((e) => e.slug === "zero-code")!;
 
   it("valid times are kept (canonical); the free-text date and time are untouched", () => {
-    const event = buildEvent(hackathon, {
+    const event = buildEvent(zeroCode, {
       source,
       date: "10 February 2027",
       time: "9:30 AM",
@@ -312,7 +312,7 @@ describe("events", () => {
       startsAt: "2027-02-10T04:00:00.000Z",
       endsAt: "2027-02-12T12:30:00.000Z",
     });
-    expect(buildEvent(hackathon)).toMatchObject({ startsAt: null, endsAt: null });
+    expect(buildEvent(zeroCode)).toMatchObject({ startsAt: null, endsAt: null });
   });
 
   it("unusable times are dropped with a warning (no countdown, the build continues)", () => {
@@ -322,7 +322,7 @@ describe("events", () => {
       [undefined, END_IST],
       ["soon", undefined],
     ] as const)
-      expect(buildEvent(hackathon, { source, startsAt, endsAt })).toMatchObject({
+      expect(buildEvent(zeroCode, { source, startsAt, endsAt })).toMatchObject({
         startsAt: null,
         endsAt: null,
       });
@@ -332,7 +332,7 @@ describe("events", () => {
 
   it("the database row's starts_at / ends_at reach the event", () => {
     const record = {
-      event_slug: "hackathon",
+      event_slug: "zero-code",
       starts_at: "2027-02-10 04:00:00+00",
       ends_at: null,
       registration_status: "not-open",
@@ -343,7 +343,7 @@ describe("events", () => {
     const details = recordToDetails(record, "https://x.supabase.co")!;
     expect(details).toMatchObject({ startsAt: "2027-02-10 04:00:00+00" });
     expect(details.endsAt).toBeUndefined();
-    expect(buildEvent(hackathon, details)).toMatchObject({
+    expect(buildEvent(zeroCode, details)).toMatchObject({
       startsAt: "2027-02-10T04:00:00.000Z",
       endsAt: null,
     });
@@ -383,11 +383,11 @@ describe("placement", () => {
 
   it("event detail: inside the existing header, only with a valid start", async () => {
     const { EventDetail } = await import("@/components/sections/event-detail");
-    const plain = html(<EventDetail event={buildEvent(hackathon())} />);
+    const plain = html(<EventDetail event={buildEvent(zeroCode())} />);
     expect(plain).not.toContain("Event countdown");
     const timed = html(
       <EventDetail
-        event={buildEvent(hackathon(), {
+        event={buildEvent(zeroCode(), {
           source: { kind: "official-pdf", reference: "rules.pdf", date: "2026-11-02" },
           startsAt: START_IST,
         })}
@@ -399,6 +399,6 @@ describe("placement", () => {
   });
 });
 
-function hackathon() {
-  return eventInventory.find((e) => e.slug === "hackathon")!;
+function zeroCode() {
+  return eventInventory.find((e) => e.slug === "zero-code")!;
 }

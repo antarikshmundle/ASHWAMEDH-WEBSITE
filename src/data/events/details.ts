@@ -6,8 +6,8 @@ import type { EventSlug } from "./inventory";
  *
  * Add an entry only with content from an official source, and record that source:
  *
- *   hackathon: {
- *     source: { kind: "official-pdf", reference: "IT_Hackathon_2026.pdf", date: "2026-11-02" },
+ *   "zero-code": {
+ *     source: { kind: "official-pdf", reference: "IT_Zero_Code_2026.pdf", date: "2026-11-02" },
  *     teamSize: "2–4 members",
  *     participation: "team",
  *   },

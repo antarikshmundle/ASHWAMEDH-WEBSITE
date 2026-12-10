@@ -71,10 +71,10 @@ beforeAll(async () => {
     await db.exec(readFileSync(join(MIGRATIONS, file), "utf8"));
 
   await db.exec(`
-    insert into public.events_content (event_slug) values ('hackathon');
+    insert into public.events_content (event_slug) values ('zero-code');
     insert into public.cms_files (id, bucket, path, original_name, mime_type, size_bytes, category)
       values ('00000000-0000-4000-8000-000000000001', 'ashwamedh-documents',
-              'events/hackathon/00000000-0000-4000-8000-000000000001.pdf', 'rules.pdf',
+              'events/zero-code/00000000-0000-4000-8000-000000000001.pdf', 'rules.pdf',
               'application/pdf', 1000, 'document');
     -- A writer with table access (and, like service_role, past RLS) but no EXECUTE on any function.
     create role trigger_writer bypassrls;
@@ -119,17 +119,17 @@ describe("trigger function privileges", () => {
     const stale = "2000-01-01 00:00:00+00";
     const touched = await asRole("trigger_writer", async () => {
       await db.query(
-        "update public.events_content set updated_at = $1 where event_slug = 'hackathon'",
+        "update public.events_content set updated_at = $1 where event_slug = 'zero-code'",
         [stale],
       );
       await db.query("update public.cms_files set updated_at = $1", [stale]);
       await db.query(
-        "insert into public.event_coordinators (event_slug, name, sort_order) values ('hackathon', 'Test Person', 0)",
+        "insert into public.event_coordinators (event_slug, name, sort_order) values ('zero-code', 'Test Person', 0)",
       );
       await db.query("update public.event_coordinators set updated_at = $1", [stale]);
       return one<{ events: boolean; files: boolean; coordinators: boolean }>(
         `select
-          (select updated_at > $1::timestamptz from public.events_content where event_slug = 'hackathon') as events,
+          (select updated_at > $1::timestamptz from public.events_content where event_slug = 'zero-code') as events,
           (select bool_and(updated_at > $1::timestamptz) from public.cms_files) as files,
           (select bool_and(updated_at > $1::timestamptz) from public.event_coordinators) as coordinators`,
         [stale],
@@ -142,7 +142,7 @@ describe("trigger function privileges", () => {
     const error = await fails(() =>
       asRole("trigger_writer", () =>
         db.query(
-          "update public.events_content set image_file_id = '00000000-0000-4000-8000-000000000001' where event_slug = 'hackathon'",
+          "update public.events_content set image_file_id = '00000000-0000-4000-8000-000000000001' where event_slug = 'zero-code'",
         ),
       ),
     );
@@ -152,12 +152,12 @@ describe("trigger function privileges", () => {
   it("the service-role save RPC still runs its triggers", async () => {
     const before = (
       await one<{ v: string }>(
-        "select updated_at::text as v from public.events_content where event_slug = 'hackathon'",
+        "select updated_at::text as v from public.events_content where event_slug = 'zero-code'",
       )
     ).v;
     await asRole("service_role", () =>
       db.query("select public.cms_save_event($1, $2::timestamptz, $3::jsonb, $4::jsonb)", [
-        "hackathon",
+        "zero-code",
         before,
         JSON.stringify({
           venue: "Test Hall",
@@ -169,7 +169,7 @@ describe("trigger function privileges", () => {
       ]),
     );
     const after = await one<{ venue: string; newer: boolean }>(
-      "select venue, updated_at > $1::timestamptz as newer from public.events_content where event_slug = 'hackathon'",
+      "select venue, updated_at > $1::timestamptz as newer from public.events_content where event_slug = 'zero-code'",
       [before],
     );
     expect(after).toEqual({ venue: "Test Hall", newer: true });

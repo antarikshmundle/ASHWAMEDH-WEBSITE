@@ -41,7 +41,7 @@ describe("event details registry", () => {
 
   it("is empty until official content exists — every event keeps null details", () => {
     expect(Object.keys(eventDetails)).toHaveLength(0);
-    expect(events).toHaveLength(41);
+    expect(events).toHaveLength(39);
     for (const record of events) {
       for (const field of DETAIL_FIELDS)
         expect(record[field], `${record.slug}.${field}`).toBeNull();
@@ -169,7 +169,7 @@ describe("buildEvent", () => {
         "javascript:alert(1)",
         "https://evil.example/phish",
         "https://docs.google.com/document/d/abc",
-        "/events/hackathon",
+        "/events/zero-code",
       ])
         expect(() => build({ registrationLink: bad }), bad).toThrow(
           /registrationLink .* not allowed/,

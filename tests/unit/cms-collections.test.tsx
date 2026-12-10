@@ -104,7 +104,7 @@ describe("galleryImageSrc", () => {
       `${GALLERY}/${UUID}.webp?x=1`,
       `${GALLERY}/${UUID}.svg`,
       `${GALLERY}/${UUID.toUpperCase()}.png`,
-      `${ORIGIN}/storage/v1/object/public/ashwamedh-images/events/hackathon/${UUID}.png`,
+      `${ORIGIN}/storage/v1/object/public/ashwamedh-images/events/zero-code/${UUID}.png`,
       `${ORIGIN}/storage/v1/object/public/ashwamedh-images/team/${UUID}.png`,
       `${ORIGIN}/storage/v1/object/public/ashwamedh-staging/gallery/${UUID}.png`,
       `https://evil.example/storage/v1/object/public/ashwamedh-images/gallery/${UUID}.png`,
@@ -260,7 +260,7 @@ describe("public loaders", () => {
                 caption: "Two",
                 file: {
                   bucket: "ashwamedh-images",
-                  path: `events/hackathon/${UUID}.webp`,
+                  path: `events/zero-code/${UUID}.webp`,
                   alt_text: null,
                 },
               },

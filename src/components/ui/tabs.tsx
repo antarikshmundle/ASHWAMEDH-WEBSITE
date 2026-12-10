@@ -17,7 +17,7 @@ export interface TabItem {
 
 /**
  * Accessible tabs (WAI-ARIA tabs pattern, manual activation by click / automatic by arrow keys).
- * Deep-linkable via URL hash, e.g. /events/hackathon#rules (docs/ux/event-discovery.md §7).
+ * Deep-linkable via URL hash, e.g. /events/zero-code#rules (docs/ux/event-discovery.md §7).
  */
 export function Tabs({ tabs, label }: { tabs: readonly TabItem[]; label: string }) {
   // The URL hash is the external source of truth for deep links; a click overrides it.

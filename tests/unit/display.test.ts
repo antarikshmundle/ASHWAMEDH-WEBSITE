@@ -48,7 +48,7 @@ describe("display helpers", () => {
       "data:text/html,x",
       "http://forms.gle/AbC123xyz",
       "https://evil.example/phish",
-      "/events/hackathon",
+      "/events/zero-code",
     ])
       expect(registrationState({ status: "open", registrationLink: bad }).kind, bad).toBe(
         "opening-soon",

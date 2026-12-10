@@ -495,7 +495,7 @@ describe("stagingPath — server-generated upload keys", () => {
 
   it("builds events/<slug>/<uuid>.<ext>, the shape upload tickets accept", () => {
     expect(stagingPath("image", "rocketry", ID, "webp")).toBe(`events/rocketry/${ID}.webp`);
-    expect(stagingPath("guidelines", "hackathon", ID, "pdf")).toBe(`events/hackathon/${ID}.pdf`);
+    expect(stagingPath("guidelines", "zero-code", ID, "pdf")).toBe(`events/zero-code/${ID}.pdf`);
     expect(stagingPath("image", "rocketry", ID, "jpg")).toMatch(TICKET_PATH);
   });
 

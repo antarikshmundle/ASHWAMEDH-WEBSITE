@@ -23,9 +23,9 @@ const TODAY = new Date("2026-12-10T06:00:00Z");
 const html = (node: ReactNode) => renderToString(node).replace(/<!-- -->/g, "");
 const text = (markup: string) => markup.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 const VERTICALS: Record<string, EventVertical> = {
-  hackathon: "technomedh",
+  "zero-code": "technomedh",
   "technical-quiz": "technomedh",
-  debate: "cultural",
+  extempore: "cultural",
   cricket: "sports",
 };
 const verticalOf = (slug: string) => VERTICALS[slug];
@@ -57,14 +57,14 @@ describe("ranking", () => {
     person(9, "Team X", { type: "team" }),
   ];
   const results = [
-    res(1, "hackathon", 50),
-    res(1, "debate", 10), // Asha 60
-    res(2, "hackathon", 40),
+    res(1, "zero-code", 50),
+    res(1, "extempore", 10), // Asha 60
+    res(2, "zero-code", 40),
     res(2, "cricket", 20), // bhavin 60
-    res(3, "hackathon", 45), // Chitra 45
-    res(4, "debate", 45), // Dev 45
+    res(3, "zero-code", 45), // Chitra 45
+    res(4, "extempore", 45), // Dev 45
     res(5, "cricket", 5), // Esha 5
-    res(9, "hackathon", 999), // a team: never in the individual ranking
+    res(9, "zero-code", 999), // a team: never in the individual ranking
   ];
 
   it("totals per entrant; standard competition ranking (1, 1, 3, 3, 5)", () => {
@@ -94,7 +94,7 @@ describe("ranking", () => {
     const twins = [person(8, "Same"), person(7, "same")];
     const rows = rankEntrants(
       twins,
-      [res(8, "hackathon", 1), res(7, "hackathon", 1)],
+      [res(8, "zero-code", 1), res(7, "zero-code", 1)],
       "individual",
       { kind: "overall" },
       verticalOf,
@@ -133,10 +133,10 @@ describe("ranking", () => {
     const rows = rankEntrants(
       [person(1, "Asha")],
       [
-        res(1, "hackathon", 5),
-        res(2, "hackathon", 100),
+        res(1, "zero-code", 5),
+        res(2, "zero-code", 100),
         res(1, "unknown-event", 100),
-        res(1, "debate", -3),
+        res(1, "extempore", -3),
         res(1, "cricket", 1.5),
         res(1, "cricket", Number.NaN),
       ],
@@ -154,7 +154,7 @@ describe("ranking", () => {
       rankEntrants(entrants, edited, "individual", { kind: "overall" }, verticalOf)[0]!.entrant
         .name,
     ).toBe("Esha");
-    const deleted = results.filter((r) => !(r.entrantId === U(1) && r.eventSlug === "debate"));
+    const deleted = results.filter((r) => !(r.entrantId === U(1) && r.eventSlug === "extempore"));
     const rows = rankEntrants(entrants, deleted, "individual", { kind: "overall" }, verticalOf);
     expect(rows.find((r) => r.entrant.id === U(1))).toMatchObject({ points: 50, rank: 2 });
   });
@@ -162,7 +162,7 @@ describe("ranking", () => {
   it("search keeps the real ranks; scope values round-trip", () => {
     const rows = rankEntrants(
       [...entrants, person(6, "Ann", { affiliation: "Mech  Dept" })],
-      [...results, res(6, "debate", 1)],
+      [...results, res(6, "extempore", 1)],
       "individual",
       { kind: "overall" },
       verticalOf,
@@ -175,7 +175,7 @@ describe("ranking", () => {
     for (const s of [
       { kind: "overall" },
       { kind: "vertical", vertical: "sports" },
-      { kind: "event", slug: "hackathon" },
+      { kind: "event", slug: "zero-code" },
     ] as const)
       expect(parseScope(scopeValue(s))).toEqual(s);
     expect(parseScope("vertical:cultural-night")).toEqual({ kind: "overall" });
@@ -239,7 +239,7 @@ describe("validation", () => {
   it("result: entrant id, inventory event, points, source; drafts by default", () => {
     const values = {
       entrantId: U(1).toUpperCase(),
-      eventSlug: "hackathon",
+      eventSlug: "zero-code",
       points: "25",
       sourceKind: "official-pdf",
       sourceReference: "Result sheet",
@@ -249,7 +249,7 @@ describe("validation", () => {
       ok: true,
       payload: {
         entrant_id: U(1),
-        event_slug: "hackathon",
+        event_slug: "zero-code",
         points: 25,
         note: null,
         is_published: false,
@@ -296,7 +296,7 @@ describe("publication and privacy (public data)", () => {
   });
   const resultRow = (n: number, over: object = {}) => ({
     entrant_id: U(n),
-    event_slug: "hackathon",
+    event_slug: "zero-code",
     points: 10,
     is_published: true,
     updated_at: "2026-12-09T11:00:00+00:00",
@@ -317,15 +317,15 @@ describe("publication and privacy (public data)", () => {
         resultRow(3, { is_published: false }), // draft result
         resultRow(4),
         resultRow(1, { event_slug: "not-an-event" }),
-        resultRow(1, { event_slug: "debate", points: -1 }),
+        resultRow(1, { event_slug: "extempore", points: -1 }),
       ] as never,
     );
     expect(data.entrants).toEqual([
       { id: U(1), type: "individual", name: "Person 1", affiliation: null },
     ]);
-    expect(data.results).toEqual([{ entrantId: U(1), eventSlug: "hackathon", points: 10 }]);
+    expect(data.results).toEqual([{ entrantId: U(1), eventSlug: "zero-code", points: 10 }]);
     expect(data.events).toEqual([
-      { slug: "hackathon", name: expect.any(String), vertical: "technomedh" },
+      { slug: "zero-code", name: expect.any(String), vertical: "technomedh" },
     ]);
     expect(JSON.stringify(data)).not.toMatch(/private|secret|note|source|is_published|updated_at/);
   });
@@ -421,7 +421,7 @@ const service = async () => {
 const ENTRANT = { entrantType: "team", name: "Code Ninjas" };
 const RESULT = {
   entrantId: U(1),
-  eventSlug: "hackathon",
+  eventSlug: "zero-code",
   points: "25",
   sourceKind: "official-pdf",
   sourceReference: "Result sheet",
@@ -470,7 +470,7 @@ describe("public loader", () => {
               data: [
                 {
                   entrant_id: U(1),
-                  event_slug: "hackathon",
+                  event_slug: "zero-code",
                   points: 3,
                   is_published: true,
                   updated_at: "2026-12-09T10:00:00Z",
@@ -480,7 +480,7 @@ describe("public loader", () => {
             };
     const svc = await service();
     const data = await svc.loadLeaderboard();
-    expect(data?.results).toEqual([{ entrantId: U(1), eventSlug: "hackathon", points: 3 }]);
+    expect(data?.results).toEqual([{ entrantId: U(1), eventSlug: "zero-code", points: 3 }]);
     for (const table of ["leaderboard_entrants", "leaderboard_results"]) {
       const call = calls.find((c) => c.table === table)!;
       expect(call.filters).toEqual([["eq", "is_published", true]]);
@@ -626,7 +626,7 @@ describe("public page", () => {
         entrants={data.entrants}
         results={data.results}
         events={[
-          { slug: "hackathon", name: "Hackathon", vertical: "technomedh" },
+          { slug: "zero-code", name: "Zero Code", vertical: "technomedh" },
           { slug: "cricket", name: "Cricket", vertical: "sports" },
         ]}
       />,
@@ -636,8 +636,8 @@ describe("public page", () => {
     const markup = board({
       entrants: [person(1, "Asha"), person(2, "Bhavin"), person(3, "Chitra"), person(4, "Dev")],
       results: [
-        res(1, "hackathon", 9),
-        res(2, "hackathon", 9),
+        res(1, "zero-code", 9),
+        res(2, "zero-code", 9),
         res(3, "cricket", 7),
         res(4, "cricket", 1),
       ],
@@ -660,7 +660,7 @@ describe("public page", () => {
   it("both types → a type switch; the first render does not depend on time", () => {
     const data = {
       entrants: [person(1, "Asha"), person(9, "Team X", { type: "team" })],
-      results: [res(1, "hackathon", 1), res(9, "hackathon", 2)],
+      results: [res(1, "zero-code", 1), res(9, "zero-code", 2)],
     };
     const first = board(data);
     expect(first).toContain('aria-label="Ranking type"');
@@ -724,7 +724,7 @@ describe("public page", () => {
                   data: [
                     {
                       entrant_id: U(1),
-                      event_slug: "hackathon",
+                      event_slug: "zero-code",
                       points: 12,
                       is_published: true,
                       updated_at: "2026-12-09T05:30:00Z",
@@ -768,7 +768,7 @@ describe("admin manager", () => {
               id: U(2),
               version: "v2",
               entrantId: U(1),
-              eventSlug: "hackathon",
+              eventSlug: "zero-code",
               points: 25,
               note: "checked",
               published: false,
@@ -777,7 +777,7 @@ describe("admin manager", () => {
               sourceDate: "2026-12-09",
             },
           ]}
-          events={[{ slug: "hackathon", name: "Hackathon", vertical: "technomedh" }]}
+          events={[{ slug: "zero-code", name: "Zero Code", vertical: "technomedh" }]}
           preview={{
             individual: [],
             team: [
@@ -802,6 +802,6 @@ describe("admin manager", () => {
     expect(markup).toContain("Draft — not shown");
     expect(markup).toContain("Record result");
     expect(markup).toContain("Note: checked");
-    expect(markup).toContain("Technomedh — Hackathon");
+    expect(markup).toContain("Technomedh — Zero Code");
   });
 });

@@ -1,31 +1,35 @@
 import type { EventIdentity } from "@/types/festival";
 
 /**
- * Frozen event inventory — the only source of events (master prompt §6; names per OD-01/OD-02;
- * "Short Film Making" (AI & DS) added by the owner's inventory correction INV-01, decisions-log).
- * 15 Technomedh · 15 Cultural · 11 Sports, in this order (it drives listing order and card art).
+ * Frozen event inventory — the only source of events. Final list per the owner's inventory update
+ * INV-03 (decisions-log, 2026-12-10), which supersedes master prompt §6, INV-01 and INV-02.
+ * 14 Technomedh · 14 Cultural · 11 Sports. Technomedh and Cultural follow the order of the official
+ * registration forms; Sports keep their original order. Order drives listing order.
  *
- * Slugs are explicit and permanent: each equals the slug rule applied to the official name
- * (docs/ux/sitemap-and-routes.md §3), frozen so a name change can never silently change a URL.
+ * Slugs are explicit and permanent, frozen so a name change can never silently change a URL.
+ * Unchanged events keep their slugs; two events renamed in place keep theirs (INV-03d):
+ * `short-film-making` ("Departmental Short Film Making Competition") and `breadboard-competition`
+ * ("Bread Board Competition"). Removed events are simply absent: their CMS rows,
+ * revisions and media stay in the database untouched, and their old URLs 404 (no redirects).
  * Only identity lives here. Official details (rules, fees, coordinators…) are added separately once
  * official PDFs/forms exist — never invented here.
  */
 export const eventInventory = [
   {
-    slug: "paper-presentation",
-    name: "Paper Presentation",
+    slug: "ultimate-sociotechnocart",
+    name: "Ultimate Sociotechnocart",
     category: "technomedh",
     department: "Mechanical Engineering",
   },
   {
-    slug: "rocketry",
-    name: "Rocketry",
+    slug: "project-competition",
+    name: "Project Competition",
     category: "technomedh",
-    department: "Aeronautical Engineering",
+    department: "Electrical Engineering",
   },
   {
-    slug: "sdgineer",
-    name: "SDGineer (Poster Presentation)",
+    slug: "green-ovation",
+    name: "Green-ovation",
     category: "technomedh",
     department: "Chemical Engineering",
   },
@@ -36,14 +40,8 @@ export const eventInventory = [
     department: "Biotechnology",
   },
   {
-    slug: "project-competition",
-    name: "Project Competition",
-    category: "technomedh",
-    department: "Electrical Engineering / E&P",
-  },
-  {
-    slug: "bridge-modelling",
-    name: "Bridge Modelling",
+    slug: "bridge-battle",
+    name: "Bridge Battle",
     category: "technomedh",
     department: "Civil Engineering",
   },
@@ -60,8 +58,8 @@ export const eventInventory = [
     department: "Computer Science Engineering",
   },
   {
-    slug: "hackathon",
-    name: "Hackathon",
+    slug: "zero-code",
+    name: "Zero Code",
     category: "technomedh",
     department: "Information Technology",
   },
@@ -73,7 +71,7 @@ export const eventInventory = [
   },
   {
     slug: "breadboard-competition",
-    name: "Breadboard Competition",
+    name: "Bread Board Competition",
     category: "technomedh",
     department: "Electronics and Communication",
   },
@@ -85,73 +83,31 @@ export const eventInventory = [
   },
   { slug: "robo-craft", name: "Robo-Craft", category: "technomedh", department: "Robotics and AI" },
   {
-    slug: "brand-manthan",
-    name: "Brand Manthan",
-    category: "technomedh",
-    department: "First Year",
-  },
-  // INV-01 (owner correction): appended last, so no existing event's order or card art changes.
-  {
     slug: "short-film-making",
-    name: "Short Film Making",
+    name: "Departmental Short Film Making Competition",
     category: "technomedh",
     department: "AI & DS",
   },
   {
-    slug: "on-spot-painting",
-    name: "On Spot Painting",
-    category: "cultural",
-    department: "Mechanical Engineering",
-  },
-  {
-    slug: "skit-competition",
-    name: "Skit Competition",
-    category: "cultural",
+    slug: "rocketry",
+    name: "Rocketry",
+    category: "technomedh",
     department: "Aeronautical Engineering",
   },
-  {
-    slug: "crafted-cuts",
-    name: "Crafted Cuts",
-    category: "cultural",
-    department: "Chemical Engineering",
-  },
-  {
-    slug: "on-spot-prop-story",
-    name: "On Spot Prop Story",
-    category: "cultural",
-    department: "Biotechnology",
-  },
-  {
-    slug: "mono-acting",
-    name: "Mono Acting",
-    category: "cultural",
-    department: "Electrical Engineering / E&P",
-  },
-  { slug: "mimicry", name: "Mimicry", category: "cultural", department: "Civil Engineering" },
-  {
-    slug: "film-making",
-    name: "Film Making",
-    category: "cultural",
-    department: "Computer Technology",
-  },
-  { slug: "mime", name: "Mime", category: "cultural", department: "Computer Science Engineering" },
+  { slug: "extempore", name: "Extempore", category: "cultural", department: "AI & DS" },
   {
     slug: "tattoo-making",
     name: "Tattoo Making",
     category: "cultural",
     department: "Information Technology",
   },
+  { slug: "mime", name: "Mime", category: "cultural", department: "Computer Science Engineering" },
+  { slug: "mimicry", name: "Mimicry", category: "cultural", department: "Civil Engineering" },
   {
-    slug: "face-painting",
-    name: "Face Painting",
+    slug: "on-spot-painting",
+    name: "On Spot Painting",
     category: "cultural",
-    department: "Electronics and Telecommunication",
-  },
-  {
-    slug: "sketching",
-    name: "Sketching",
-    category: "cultural",
-    department: "Electronics and Communication",
+    department: "Mechanical Engineering",
   },
   {
     slug: "on-spot-poster-making",
@@ -160,13 +116,48 @@ export const eventInventory = [
     department: "Industrial IOT",
   },
   {
+    slug: "instant-anecdotes",
+    name: "Instant Anecdotes",
+    category: "cultural",
+    department: "Biotechnology",
+  },
+  { slug: "sand-art", name: "Sand Art", category: "cultural", department: "Chemical Engineering" },
+  {
+    slug: "skit-competition",
+    name: "Skit Competition",
+    category: "cultural",
+    department: "Aeronautical Engineering",
+  },
+  {
+    slug: "mono-acting",
+    name: "Mono Acting",
+    category: "cultural",
+    department: "Electrical Engineering",
+  },
+  {
     slug: "on-spot-photography",
     name: "On Spot Photography",
     category: "cultural",
     department: "Robotics and AI",
   },
-  { slug: "mehendi", name: "Mehendi", category: "cultural", department: "First Year" },
-  { slug: "debate", name: "Debate", category: "cultural", department: "AI & DS" },
+  {
+    slug: "face-painting",
+    name: "Face Painting",
+    category: "cultural",
+    department: "Electronics and Telecommunication",
+  },
+  {
+    slug: "film-making",
+    name: "Film Making",
+    category: "cultural",
+    department: "Computer Technology",
+  },
+  {
+    slug: "sketching",
+    name: "Sketching",
+    category: "cultural",
+    department: "Electronics and Communication",
+  },
   { slug: "cricket", name: "Cricket", category: "sports", department: null },
   { slug: "football", name: "Football", category: "sports", department: null },
   { slug: "basketball", name: "Basketball", category: "sports", department: null },

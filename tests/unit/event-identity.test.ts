@@ -8,42 +8,40 @@ import { toSlug } from "@/lib/slug";
  * deliberate, owner-approved edit to both lists.
  */
 const FROZEN: [slug: string, name: string, category: string, department: string | null][] = [
-  ["paper-presentation", "Paper Presentation", "technomedh", "Mechanical Engineering"],
-  ["rocketry", "Rocketry", "technomedh", "Aeronautical Engineering"],
-  ["sdgineer", "SDGineer (Poster Presentation)", "technomedh", "Chemical Engineering"],
+  // INV-03 (owner, 2026-12-10): Technomedh and Cultural in the official registration-form order.
+  ["ultimate-sociotechnocart", "Ultimate Sociotechnocart", "technomedh", "Mechanical Engineering"],
+  ["project-competition", "Project Competition", "technomedh", "Electrical Engineering"],
+  ["green-ovation", "Green-ovation", "technomedh", "Chemical Engineering"],
   ["technical-ad-mad-show", "Technical AD-MAD Show", "technomedh", "Biotechnology"],
-  ["project-competition", "Project Competition", "technomedh", "Electrical Engineering / E&P"],
-  ["bridge-modelling", "Bridge Modelling", "technomedh", "Civil Engineering"],
+  ["bridge-battle", "Bridge Battle", "technomedh", "Civil Engineering"],
   ["mock-placement", "Mock Placement", "technomedh", "Computer Technology"],
   ["blind-c", "Blind-C", "technomedh", "Computer Science Engineering"],
-  ["hackathon", "Hackathon", "technomedh", "Information Technology"],
+  ["zero-code", "Zero Code", "technomedh", "Information Technology"],
   ["technical-quiz", "Technical Quiz", "technomedh", "Electronics and Telecommunication"],
   [
     "breadboard-competition",
-    "Breadboard Competition",
+    "Bread Board Competition",
     "technomedh",
     "Electronics and Communication",
   ],
   ["business-ideathon", "Business Ideathon", "technomedh", "Industrial IOT"],
   ["robo-craft", "Robo-Craft", "technomedh", "Robotics and AI"],
-  ["brand-manthan", "Brand Manthan", "technomedh", "First Year"],
-  // INV-01 (owner correction, decisions-log): added after the original 40, last in Technomedh.
-  ["short-film-making", "Short Film Making", "technomedh", "AI & DS"],
-  ["on-spot-painting", "On Spot Painting", "cultural", "Mechanical Engineering"],
-  ["skit-competition", "Skit Competition", "cultural", "Aeronautical Engineering"],
-  ["crafted-cuts", "Crafted Cuts", "cultural", "Chemical Engineering"],
-  ["on-spot-prop-story", "On Spot Prop Story", "cultural", "Biotechnology"],
-  ["mono-acting", "Mono Acting", "cultural", "Electrical Engineering / E&P"],
-  ["mimicry", "Mimicry", "cultural", "Civil Engineering"],
-  ["film-making", "Film Making", "cultural", "Computer Technology"],
-  ["mime", "Mime", "cultural", "Computer Science Engineering"],
+  ["short-film-making", "Departmental Short Film Making Competition", "technomedh", "AI & DS"],
+  ["rocketry", "Rocketry", "technomedh", "Aeronautical Engineering"],
+  ["extempore", "Extempore", "cultural", "AI & DS"],
   ["tattoo-making", "Tattoo Making", "cultural", "Information Technology"],
-  ["face-painting", "Face Painting", "cultural", "Electronics and Telecommunication"],
-  ["sketching", "Sketching", "cultural", "Electronics and Communication"],
+  ["mime", "Mime", "cultural", "Computer Science Engineering"],
+  ["mimicry", "Mimicry", "cultural", "Civil Engineering"],
+  ["on-spot-painting", "On Spot Painting", "cultural", "Mechanical Engineering"],
   ["on-spot-poster-making", "On Spot Poster Making", "cultural", "Industrial IOT"],
+  ["instant-anecdotes", "Instant Anecdotes", "cultural", "Biotechnology"],
+  ["sand-art", "Sand Art", "cultural", "Chemical Engineering"],
+  ["skit-competition", "Skit Competition", "cultural", "Aeronautical Engineering"],
+  ["mono-acting", "Mono Acting", "cultural", "Electrical Engineering"],
   ["on-spot-photography", "On Spot Photography", "cultural", "Robotics and AI"],
-  ["mehendi", "Mehendi", "cultural", "First Year"],
-  ["debate", "Debate", "cultural", "AI & DS"],
+  ["face-painting", "Face Painting", "cultural", "Electronics and Telecommunication"],
+  ["film-making", "Film Making", "cultural", "Computer Technology"],
+  ["sketching", "Sketching", "cultural", "Electronics and Communication"],
   ["cricket", "Cricket", "sports", null],
   ["football", "Football", "sports", null],
   ["basketball", "Basketball", "sports", null],
@@ -57,13 +55,38 @@ const FROZEN: [slug: string, name: string, category: string, department: string 
   ["tug-of-war", "Tug of War", "sports", null], // added by owner correction (Phase 7.6)
 ];
 
+/**
+ * INV-03: events renamed in place keep their existing, permanent slug (same event, same URL, same
+ * CMS row), so the slug no longer equals the slug rule applied to the new name. Only these.
+ */
+const KEPT_SLUGS: Record<string, string> = {
+  "short-film-making": "Departmental Short Film Making Competition",
+  "breadboard-competition": "Bread Board Competition",
+};
+
+/** INV-03: removed from the live inventory (their database rows are kept, never deleted). */
+const REMOVED = [
+  "paper-presentation",
+  "sdgineer",
+  "bridge-modelling",
+  "hackathon",
+  "brand-manthan",
+  "crafted-cuts",
+  "on-spot-prop-story",
+  "mehendi",
+  "debate",
+];
+
 describe("frozen event identity (Phase 6.1)", () => {
   it("matches the frozen snapshot exactly — slugs, names, verticals, departments and order", () => {
     expect(eventInventory.map((e) => [e.slug, e.name, e.category, e.department])).toEqual(FROZEN);
   });
 
   it("keeps every explicit slug equal to the slug rule applied to the official name", () => {
-    for (const e of eventInventory) expect(e.slug, e.name).toBe(toSlug(e.name));
+    for (const e of eventInventory) {
+      if (e.slug in KEPT_SLUGS) expect(e.name).toBe(KEPT_SLUGS[e.slug]);
+      else expect(e.slug, e.name).toBe(toSlug(e.name));
+    }
   });
 
   it("has unique, URL-safe slugs", () => {
@@ -75,5 +98,13 @@ describe("frozen event identity (Phase 6.1)", () => {
   it("feeds the UI events unchanged: same identity, order and lookup", () => {
     expect(events.map((e) => [e.slug, e.name, e.category, e.department])).toEqual(FROZEN);
     for (const [slug, name] of FROZEN) expect(getEventBySlug(slug)?.name).toBe(name);
+  });
+
+  it("no longer lists the removed events (INV-03), and gives none of them a redirect", () => {
+    const live = new Set<string>(eventInventory.map((e) => e.slug));
+    for (const slug of REMOVED) {
+      expect(live.has(slug), slug).toBe(false);
+      expect(getEventBySlug(slug), slug).toBeUndefined();
+    }
   });
 });

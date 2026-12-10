@@ -5,7 +5,7 @@ Nothing in this table may be invented — unknown values stay `null` in data and
 
 | Content                                          | Status                                                                                                                                                    |
 | ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Event inventory (names, departments)             | 🟢 Available — see [master prompt §6](../requirements/master-prompt-v1.md)                                                                                |
+| Event inventory (names, departments)             | 🟢 Available — see [master prompt §6](../requirements/master-prompt-v1.md), final list per decisions-log INV-03 (39 events)                               |
 | Official event date                              | ⚫ Not finalized                                                                                                                                          |
 | Event descriptions                               | ⚫ On hold                                                                                                                                                |
 | Official event PDFs                              | ⚫ On hold                                                                                                                                                |

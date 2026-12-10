@@ -30,7 +30,7 @@ Events overview
 │ TECHNOMEDH         │                 TECHNOMEDH  (h1)                       │
 │                    │                 [tagline area — OD-07]                 │
 │ ▸ All Events       │  ┌────────┐  ┌────────┐  ┌────────┐                    │
-│   Hackathon        │  │ image  │  │ image  │  │ image  │                    │
+│   Zero Code        │  │ image  │  │ image  │  │ image  │                    │
 │   Robo-Craft       │  │ Name   │  │ Name   │  │ Name   │                    │
 │   Rocketry         │  │ Dept.  │  │ Dept.  │  │ Dept.  │                    │
 │                    │  │ meta   │  │ meta   │  │ meta   │                    │
@@ -47,7 +47,7 @@ Events overview
 | Page heading         | Vertical name as `h1`                                                                                    | [A]    |
 | Tagline area         | Placeholder copy area (reference text "Engineer today. Shape tomorrow." not used)                        | OD-07  |
 | Grid                 | 3 columns desktop; **all** events of the vertical, no pagination (max 15)                                | [A]    |
-| Order                | Inventory order (master prompt §6) until the owner specifies otherwise                                   | [B]    |
+| Order                | Inventory order (official form order, decisions-log INV-03)                                              | [B]    |
 
 **Event card fields**
 
@@ -117,8 +117,9 @@ Rules:
 - **All five chips and all five tabs always render**, showing TBA / Coming Soon in place — this preserves the
   reference layout and tells visitors the information is expected, not missing. [A]
 - The reference's Hackathon description ("A 24-hour coding challenge…") and "Team Event" chip are
-  placeholder copy and are **not** used (OD-03, D2).
-- Tabs are deep-linkable (e.g. `/events/hackathon#rules`) so coordinators can share a direct link to rules.
+  placeholder copy and are **not** used (OD-03, D2). (Historical: the reference image shows Hackathon,
+  which is no longer in the 2026 inventory — INV-03.)
+- Tabs are deep-linkable (e.g. `/events/zero-code#rules`) so coordinators can share a direct link to rules.
 - No related-events strip, share widget or comments (not in reference).
 
 ## 8. Registration user flow

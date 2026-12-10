@@ -137,10 +137,10 @@ describe("CMS migrations (PostgreSQL)", () => {
 });
 
 describe("CMS seed (PostgreSQL)", () => {
-  it("seeds exactly 41 rows, all NULL / not-open while the repository has no details", async () => {
+  it("seeds exactly 39 rows, all NULL / not-open while the repository has no details", async () => {
     const first = await runSeed(pgliteStore(db));
-    expect(first.inserted).toHaveLength(41);
-    expect(first.totalRows).toBe(41);
+    expect(first.inserted).toHaveLength(39);
+    expect(first.totalRows).toBe(39);
     const { rows } = await db.query<Record<string, unknown>>(
       "select * from public.events_content order by event_slug",
     );
@@ -153,29 +153,45 @@ describe("CMS seed (PostgreSQL)", () => {
     }
   });
 
-  it("is idempotent: a second run inserts nothing and keeps 41 rows", async () => {
+  it("is idempotent: a second run inserts nothing and keeps 39 rows", async () => {
     const second = await runSeed(pgliteStore(db));
     expect(second).toMatchObject({
       inserted: [],
-      alreadyPresent: 41,
-      totalRows: 41,
+      alreadyPresent: 39,
+      totalRows: 39,
       unknownSlugs: [],
     });
+  });
+
+  it("keeps the row of an event removed from the inventory (INV-03): reported, never deleted", async () => {
+    // A historical row, as production may hold for an event dropped by INV-03.
+    await db.query("insert into public.events_content (event_slug) values ('hackathon')");
+    await db.query(
+      "insert into public.event_coordinators (event_slug, name, sort_order) values ('hackathon', 'Former coordinator', 0)",
+    );
+    const result = await runSeed(pgliteStore(db));
+    expect(result).toMatchObject({ inserted: [], totalRows: 40, unknownSlugs: ["hackathon"] });
+    const { rows } = await db.query<{ n: number }>(
+      "select count(*)::int as n from public.event_coordinators where event_slug = 'hackathon'",
+    );
+    expect(rows[0]!.n).toBe(1);
+    // Test-local clean-up only, so later tests see the seeded inventory alone.
+    await db.query("delete from public.events_content where event_slug = 'hackathon'");
   });
 
   it("never overwrites content an admin has already saved", async () => {
     await db.query(
       `update public.events_content set venue = 'Admin-edited venue', source_kind = $1, source_reference = $2, source_date = $3
-       where event_slug = 'hackathon'`,
+       where event_slug = 'zero-code'`,
       SOURCE,
     );
     await runSeed(pgliteStore(db));
     const { rows } = await db.query<{ venue: string }>(
-      "select venue from public.events_content where event_slug = 'hackathon'",
+      "select venue from public.events_content where event_slug = 'zero-code'",
     );
     expect(rows[0]!.venue).toBe("Admin-edited venue");
     await db.query(
-      "update public.events_content set venue = null, source_kind = null, source_reference = null, source_date = null where event_slug = 'hackathon'",
+      "update public.events_content set venue = null, source_kind = null, source_reference = null, source_date = null where event_slug = 'zero-code'",
     );
   });
 
@@ -198,12 +214,12 @@ describe("CMS seed (PostgreSQL)", () => {
     );
     expect(rebuilt).toEqual(events);
     expect(Object.keys(eventDetails)).toHaveLength(0);
-    expect(buildSeedPlan()).toHaveLength(41);
+    expect(buildSeedPlan()).toHaveLength(39);
   });
 });
 
 describe("CMS constraints (PostgreSQL)", () => {
-  const set = (column: string, value: unknown, slug = "debate") =>
+  const set = (column: string, value: unknown, slug = "extempore") =>
     rejects(
       `update public.events_content set ${column} = $1, source_kind = $2, source_reference = $3, source_date = $4 where event_slug = '${slug}'`,
       [value, ...SOURCE],
@@ -244,7 +260,7 @@ describe("CMS constraints (PostgreSQL)", () => {
   it("validates coordinators and removes them with their event", async () => {
     const add = (name: string, phone: string | null, email: string | null, order: number) =>
       rejects(
-        "insert into public.event_coordinators (event_slug, name, phone, email, sort_order) values ('debate', $1, $2, $3, $4)",
+        "insert into public.event_coordinators (event_slug, name, phone, email, sort_order) values ('extempore', $1, $2, $3, $4)",
         [name, phone, email, order],
       );
     expect(await add(" ", null, null, 0)).toMatch(/check constraint/);
@@ -259,7 +275,7 @@ describe("CMS constraints (PostgreSQL)", () => {
         ),
       ),
     ).toMatch(/foreign key/);
-    await db.query("delete from public.event_coordinators where event_slug = 'debate'");
+    await db.query("delete from public.event_coordinators where event_slug = 'extempore'");
   });
 
   it("allows only safe file metadata, and links files of the right kind", async () => {
@@ -268,7 +284,7 @@ describe("CMS constraints (PostgreSQL)", () => {
         "insert into public.cms_files (id, bucket, path, original_name, mime_type, size_bytes, category) values ($1,$2,$3,'rules.pdf',$4,$5,$6)",
         [FILE_ID, bucket, path, mime, size, category],
       );
-    const docPath = `events/debate/${FILE_ID}.pdf`;
+    const docPath = `events/extempore/${FILE_ID}.pdf`;
     expect(
       await file("document", "ashwamedh-documents", "../etc/passwd", "application/pdf"),
     ).toMatch(/check/);

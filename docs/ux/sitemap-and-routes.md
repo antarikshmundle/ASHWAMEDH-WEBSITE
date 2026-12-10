@@ -12,7 +12,7 @@ Home  /
 │   ├── Technomedh  /technomedh           Vertical listing (panel 04) — 15 events
 │   ├── Cultural    /cultural             Vertical listing — 15 events
 │   ├── Sports      /sports               Vertical listing — 11 events
-│   └── Event detail  /events/[slug]      One reusable template (panel 05) — 41 pages
+│   └── Event detail  /events/[slug]      One reusable template (panel 05) — 39 pages
 │
 ├── Cultural Night  /cultural-night       Panel 07 — showcase + What's On; no registration (OD-14)
 ├── Schedule        /schedule             Panel 06 — "Schedule Releasing Soon"

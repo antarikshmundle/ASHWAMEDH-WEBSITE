@@ -16,9 +16,9 @@ vi.mock("next/link", () => ({
 }));
 
 const source: ContentSource = { kind: "official-pdf", reference: "sample.pdf", date: "2026-11-02" };
-const hackathon = eventInventory.find((e) => e.slug === "hackathon")!;
+const zeroCode = eventInventory.find((e) => e.slug === "zero-code")!;
 const withDetails = (details: Omit<EventDetailsInput, "source">): EventRecord =>
-  buildEvent(hackathon, { source, ...details });
+  buildEvent(zeroCode, { source, ...details });
 
 /** Server HTML without React's text-separator comments. */
 const html = (node: ReactNode) => renderToString(node).replace(/<!-- -->/g, "");
@@ -30,7 +30,7 @@ const chip = (markup: string, label: string) =>
 
 describe("event detail and card rendering (Phase 6.3)", () => {
   it("renders every current fallback state while the registry is empty", () => {
-    for (const slug of ["hackathon", "debate", "cricket"]) {
+    for (const slug of ["zero-code", "extempore", "cricket"]) {
       const event = getEventBySlug(slug)!;
       const detail = html(<EventDetail event={event} />);
       for (const label of ["Participation", "Registration Fee", "Venue", "Team Size"])
@@ -55,7 +55,7 @@ describe("event detail and card rendering (Phase 6.3)", () => {
   });
 
   it("has no prize pool chip or prizes tab (Phase 7.6)", () => {
-    const detail = plain(html(<EventDetail event={getEventBySlug("hackathon")!} />));
+    const detail = plain(html(<EventDetail event={getEventBySlug("zero-code")!} />));
     expect(detail).not.toMatch(/prize/i);
   });
 
@@ -90,8 +90,8 @@ describe("event detail and card rendering (Phase 6.3)", () => {
     expect(chip(detail, "Team Size")).toBe("1");
   });
 
-  it("resolves and renders all 41 events by slug", () => {
-    expect(events).toHaveLength(41);
+  it("resolves and renders all 39 events by slug", () => {
+    expect(events).toHaveLength(39);
     for (const { slug, name } of eventInventory) {
       const event = getEventBySlug(slug);
       expect(event?.name, slug).toBe(name);

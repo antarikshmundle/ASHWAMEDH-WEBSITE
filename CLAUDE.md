@@ -5,7 +5,7 @@
 Spec: `docs/requirements/master-prompt-v1.md`. Owner corrections (take precedence): `docs/requirements/decisions-log.md`.
 
 - Never invent official info (descriptions, dates, rules, fees, prizes, venues, coordinators, forms, PDFs, sponsors, contacts). Unknown = `null` in data → rendered as TBA / Coming Soon / Registration Opening Soon.
-- Event inventory in master prompt §6 is the only source of events. Do not add events.
+- Event inventory in master prompt §6, as finalised by decisions-log INV-03 (39 events), is the only source of events. Do not add events.
 - Never label anything "Upcoming" (no dates). Schedule = "Schedule Releasing Soon".
 - No stock photos posing as real Ashwamedh events — abstract/graphic placeholders only.
 - Locked UI/UX reference `docs/ux/reference/ashwamedh-final-ui-reference.jpg` is the source of truth for UX/visual structure, NOT for content. Do not redesign or add sections.

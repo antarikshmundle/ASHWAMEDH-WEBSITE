@@ -44,7 +44,7 @@ describe("registrationHref (D7-1, D7-9)", () => {
       "https://user:pass@forms.gle/AbC123xyz",
       "https://forms.gle:8443/AbC123xyz",
       "//forms.gle/AbC123xyz",
-      "/events/hackathon",
+      "/events/zero-code",
       "forms.gle/AbC123xyz",
       "not a url",
     ])

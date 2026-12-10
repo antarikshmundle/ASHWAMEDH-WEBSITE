@@ -29,7 +29,7 @@ describe("public media cache headers", () => {
     });
     await client.storage
       .from("ashwamedh-images")
-      .upload("events/hackathon/0b9f5d4e-8c5a-4f6e-9a1b-2c3d4e5f6a7b.png", new Uint8Array([1]), {
+      .upload("events/zero-code/0b9f5d4e-8c5a-4f6e-9a1b-2c3d4e5f6a7b.png", new Uint8Array([1]), {
         contentType: "image/png",
         cacheControl: PUBLIC_CACHE_MAX_AGE,
         upsert: true,

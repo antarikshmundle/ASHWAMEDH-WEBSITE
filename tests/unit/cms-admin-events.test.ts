@@ -50,7 +50,7 @@ vi.mock("@/lib/cms/server", () => ({
   }),
 }));
 
-const identity = eventInventory.find((e) => e.slug === "hackathon")!;
+const identity = eventInventory.find((e) => e.slug === "zero-code")!;
 const emptyRow = () => ({
   ...identityToSeedRows(identity, undefined).event,
   updated_at: VERSION,
@@ -92,7 +92,7 @@ describe("saveEventAction", () => {
     signedIn = false;
     const { saveEventAction } = await import("@/app/admin/events/actions");
     await expect(
-      saveEventAction("hackathon", idle, form({ venue: "Hall A", ...SOURCE })),
+      saveEventAction("zero-code", idle, form({ venue: "Hall A", ...SOURCE })),
     ).rejects.toBeInstanceOf(Redirect);
     expect(rpc).not.toHaveBeenCalled();
     expect(updateTag).not.toHaveBeenCalled();
@@ -100,7 +100,7 @@ describe("saveEventAction", () => {
 
   it("refuses slugs outside the frozen inventory (no event creation)", async () => {
     const { saveEventAction } = await import("@/app/admin/events/actions");
-    for (const slug of ["new-event", "cultural-night", "../hackathon"])
+    for (const slug of ["new-event", "cultural-night", "../zero-code"])
       expect(
         (await saveEventAction(slug, idle, form({ venue: "X", ...SOURCE }))).status,
         slug,
@@ -111,7 +111,7 @@ describe("saveEventAction", () => {
   it("returns field errors and keeps the input when validation fails — the database is not touched", async () => {
     const { saveEventAction } = await import("@/app/admin/events/actions");
     const state = await saveEventAction(
-      "hackathon",
+      "zero-code",
       idle,
       form({ registrationStatus: "open", venue: "Hall A", ...SOURCE }),
     );
@@ -128,7 +128,7 @@ describe("saveEventAction", () => {
   it("saves atomically with the loaded version, then refreshes only that event and the listings", async () => {
     const { saveEventAction } = await import("@/app/admin/events/actions");
     const state = await saveEventAction(
-      "hackathon",
+      "zero-code",
       idle,
       form(
         {
@@ -149,7 +149,7 @@ describe("saveEventAction", () => {
     const [fn, args] = rpc.mock.calls[0] as unknown as [string, Record<string, unknown>];
     expect(fn).toBe("cms_save_event");
     expect(args).toMatchObject({
-      p_slug: "hackathon",
+      p_slug: "zero-code",
       p_expected_updated_at: VERSION,
       p_content: {
         venue: "Main Auditorium",
@@ -170,13 +170,13 @@ describe("saveEventAction", () => {
     expect(
       Object.keys(args.p_content as object).some((k) => /prize|image|name|slug|department/.test(k)),
     ).toBe(false);
-    expect(updateTag.mock.calls.map((c) => c[0])).toEqual(["cms:event:hackathon", "cms:events"]);
+    expect(updateTag.mock.calls.map((c) => c[0])).toEqual(["cms:event:zero-code", "cms:events"]);
   });
 
   it("reports a version conflict without refreshing anything", async () => {
     rpcResult = { data: null, error: { message: "cms_version_conflict" } };
     const { saveEventAction } = await import("@/app/admin/events/actions");
-    const state = await saveEventAction("hackathon", idle, form({ venue: "Hall A", ...SOURCE }));
+    const state = await saveEventAction("zero-code", idle, form({ venue: "Hall A", ...SOURCE }));
     expect(state).toMatchObject({ status: "conflict", values: { venue: "Hall A" } });
     expect(updateTag).not.toHaveBeenCalled();
   });
@@ -185,7 +185,7 @@ describe("saveEventAction", () => {
     rpcResult = { data: null, error: { message: "connection terminated" } };
     vi.spyOn(console, "error").mockImplementation(() => {});
     const { saveEventAction } = await import("@/app/admin/events/actions");
-    const state = await saveEventAction("hackathon", idle, form({ venue: "Hall A", ...SOURCE }));
+    const state = await saveEventAction("zero-code", idle, form({ venue: "Hall A", ...SOURCE }));
     expect(state).toMatchObject({ status: "error", values: { venue: "Hall A" } });
     expect(updateTag).not.toHaveBeenCalled();
   });
@@ -194,7 +194,7 @@ describe("saveEventAction", () => {
     storedRow = null;
     const { saveEventAction } = await import("@/app/admin/events/actions");
     expect(
-      (await saveEventAction("hackathon", idle, form({ venue: "Hall A", ...SOURCE }))).status,
+      (await saveEventAction("zero-code", idle, form({ venue: "Hall A", ...SOURCE }))).status,
     ).toBe("missing");
     expect(rpc).not.toHaveBeenCalled();
   });
@@ -202,13 +202,13 @@ describe("saveEventAction", () => {
   it("keeps the source required while the event has an image (Phase 10.4 field)", async () => {
     storedRow = {
       ...emptyRow(),
-      image_path: "/images/events/hackathon.webp",
+      image_path: "/images/events/zero-code.webp",
       source_kind: "owner-confirmed",
       source_reference: "x",
       source_date: "2026-10-01",
     };
     const { saveEventAction } = await import("@/app/admin/events/actions");
-    const state = await saveEventAction("hackathon", idle, form({}));
+    const state = await saveEventAction("zero-code", idle, form({}));
     expect(state.status).toBe("invalid");
     expect(state.errors?.sourceKind).toBeDefined();
   });
@@ -221,7 +221,7 @@ describe("saveEventAction — uploaded guidelines PDF (Phase 10.4.5)", () => {
     storedRow = { ...emptyRow(), guidelines_file_id: "22222222-2222-4222-8222-222222222222" };
     const { saveEventAction } = await import("@/app/admin/events/actions");
     const state = await saveEventAction(
-      "hackathon",
+      "zero-code",
       idle,
       form({ guidelinesUrl: "https://example.org/rules.pdf", ...SOURCE }),
     );
@@ -262,7 +262,7 @@ describe("restoreRevisionAction — Phase 0 timestamps", () => {
     withCurrentTimes();
     revisionRow = { content: revisionContent(), coordinators: [] };
     const { restoreRevisionAction } = await import("@/app/admin/events/actions");
-    const state = await restoreRevisionAction("hackathon", idle, form({ revisionId: REVISION_ID }));
+    const state = await restoreRevisionAction("zero-code", idle, form({ revisionId: REVISION_ID }));
     expect(state).toMatchObject({
       status: "restored",
       values: { venue: "Old Hall", startsAt: "2027-02-10T09:30", endsAt: "2027-02-10T17:00" },
@@ -276,7 +276,7 @@ describe("restoreRevisionAction — Phase 0 timestamps", () => {
       coordinators: [],
     };
     const { restoreRevisionAction } = await import("@/app/admin/events/actions");
-    const state = await restoreRevisionAction("hackathon", idle, form({ revisionId: REVISION_ID }));
+    const state = await restoreRevisionAction("zero-code", idle, form({ revisionId: REVISION_ID }));
     expect(state).toMatchObject({
       status: "restored",
       values: { startsAt: "2027-03-01T10:00", endsAt: "" },
@@ -295,7 +295,7 @@ describe("restoreRevisionAction — Phase 0 timestamps", () => {
       coordinators: [],
     };
     const { restoreRevisionAction } = await import("@/app/admin/events/actions");
-    const state = await restoreRevisionAction("hackathon", idle, form({ revisionId: REVISION_ID }));
+    const state = await restoreRevisionAction("zero-code", idle, form({ revisionId: REVISION_ID }));
     expect(state.status).toBe("invalid");
     expect(Object.keys(state.errors ?? {})).toContain("sourceKind");
     expect(rpc).not.toHaveBeenCalled();
@@ -315,7 +315,7 @@ describe("restoreRevisionAction", () => {
       coordinators: [],
     };
     const { restoreRevisionAction } = await import("@/app/admin/events/actions");
-    const state = await restoreRevisionAction("hackathon", idle, form({ revisionId: REVISION_ID }));
+    const state = await restoreRevisionAction("zero-code", idle, form({ revisionId: REVISION_ID }));
     expect(state).toMatchObject({
       status: "restored",
       version: "2026-10-09 10:06:00+00",
@@ -325,7 +325,7 @@ describe("restoreRevisionAction", () => {
     expect(rpc.mock.calls).toEqual([
       [
         "cms_restore_event",
-        { p_slug: "hackathon", p_expected_updated_at: VERSION, p_revision_id: REVISION_ID },
+        { p_slug: "zero-code", p_expected_updated_at: VERSION, p_revision_id: REVISION_ID },
       ],
     ]);
     expect(updateTag).toHaveBeenCalledTimes(2);
@@ -349,16 +349,16 @@ describe("restoreRevisionAction", () => {
     };
     const { restoreRevisionAction } = await import("@/app/admin/events/actions");
     expect(
-      await restoreRevisionAction("hackathon", idle, form({ revisionId: REVISION_ID })),
+      await restoreRevisionAction("zero-code", idle, form({ revisionId: REVISION_ID })),
     ).toMatchObject({ status: "restored", missingMedia: ["image"] });
 
     restoreResult = { data: null, error: { message: "cms_version_conflict", code: "P0001" } };
     expect(
-      (await restoreRevisionAction("hackathon", idle, form({ revisionId: REVISION_ID }))).status,
+      (await restoreRevisionAction("zero-code", idle, form({ revisionId: REVISION_ID }))).status,
     ).toBe("conflict");
     restoreResult = { data: null, error: { message: "cms_unknown_revision", code: "P0001" } };
     expect(
-      await restoreRevisionAction("hackathon", idle, form({ revisionId: REVISION_ID })),
+      await restoreRevisionAction("zero-code", idle, form({ revisionId: REVISION_ID })),
     ).toMatchObject({ status: "invalid", errors: { form: "That version no longer exists." } });
   });
 
@@ -371,7 +371,7 @@ describe("restoreRevisionAction", () => {
       coordinators: [],
     };
     const { restoreRevisionAction } = await import("@/app/admin/events/actions");
-    const state = await restoreRevisionAction("hackathon", idle, form({ revisionId: REVISION_ID }));
+    const state = await restoreRevisionAction("zero-code", idle, form({ revisionId: REVISION_ID }));
     expect(state.status).toBe("invalid");
     expect(state.errors?.sourceKind).toBeDefined();
     expect(rpc).not.toHaveBeenCalled();
@@ -380,12 +380,12 @@ describe("restoreRevisionAction", () => {
   it("refuses unknown revisions and needs an admin session", async () => {
     const { restoreRevisionAction } = await import("@/app/admin/events/actions");
     expect(
-      (await restoreRevisionAction("hackathon", idle, form({ revisionId: "not-a-uuid" }))).status,
+      (await restoreRevisionAction("zero-code", idle, form({ revisionId: "not-a-uuid" }))).status,
     ).toBe("invalid");
     signedIn = false;
     await expect(
       restoreRevisionAction(
-        "hackathon",
+        "zero-code",
         idle,
         form({ revisionId: "11111111-1111-4111-8111-111111111111" }),
       ),
@@ -408,12 +408,12 @@ describe("editorAction (single form entry point)", () => {
     };
     const { editorAction } = await import("@/app/admin/events/actions");
     const restored = await editorAction(
-      "hackathon",
+      "zero-code",
       { ...idle, nonce: 4 },
       form({ intent: "restore", revisionId: "11111111-1111-4111-8111-111111111111" }),
     );
     expect(restored).toMatchObject({ status: "restored", nonce: 5 });
-    const saved = await editorAction("hackathon", restored, form({ venue: "Hall A", ...SOURCE }));
+    const saved = await editorAction("zero-code", restored, form({ venue: "Hall A", ...SOURCE }));
     expect(saved).toMatchObject({ status: "saved", nonce: 6, values: { venue: "Hall A" } });
   });
 });

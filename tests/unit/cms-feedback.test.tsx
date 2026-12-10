@@ -26,7 +26,7 @@ describe("validation", () => {
     expect(
       validateFeedback({
         rating: "5",
-        eventSlug: "hackathon",
+        eventSlug: "zero-code",
         comment: "  Great event!\r\n\n\n\nWell run. ",
         publishConsent: "on",
       }),
@@ -34,7 +34,7 @@ describe("validation", () => {
       ok: true,
       payload: {
         rating: 5,
-        event_slug: "hackathon",
+        event_slug: "zero-code",
         comment: "Great event!\n\nWell run.",
         publish_consent: true,
       },
@@ -211,7 +211,7 @@ const turnstile = (success = true, action = "feedback") =>
 const submission = (over: Record<string, string | null> = {}) => {
   const fields: Record<string, string | null> = {
     rating: "4",
-    eventSlug: "hackathon",
+    eventSlug: "zero-code",
     comment: "Well organised.",
     [PUBLISH_CONSENT_FIELD]: "on",
     [HONEYPOT_FIELD]: "",
@@ -330,7 +330,7 @@ describe("public submission", () => {
         table: "feedback_entries",
         payload: {
           rating: 4,
-          event_slug: "hackathon",
+          event_slug: "zero-code",
           comment: "Well organised.",
           publish_consent: true,
           consent_version: "2027-01",
@@ -378,7 +378,7 @@ describe("published feedback (public read)", () => {
       buildPublicFeedback([
         {
           rating: 5,
-          event_slug: "hackathon",
+          event_slug: "zero-code",
           comment: "Great",
           published_at: "2026-12-09T10:00:00Z",
           is_published: true,
@@ -395,7 +395,7 @@ describe("published feedback (public read)", () => {
         },
       ]),
     ).toEqual([
-      { rating: 5, eventName: "Hackathon", comment: "Great", publishedAt: "2026-12-09T10:00:00Z" },
+      { rating: 5, eventName: "Zero Code", comment: "Great", publishedAt: "2026-12-09T10:00:00Z" },
       { rating: 3, eventName: null, comment: "Ok", publishedAt: "2026-12-09T11:00:00Z" },
     ]);
   });
@@ -536,7 +536,7 @@ const published = (c: Call): Reply =>
         data: [
           {
             rating: 4,
-            event_slug: "hackathon",
+            event_slug: "zero-code",
             comment: "Loved the <b>energy</b>",
             published_at: "2026-12-09T10:00:00Z",
             is_published: true,
@@ -581,7 +581,7 @@ describe("public page", () => {
     expect(t).toContain("What participants said");
     expect(markup).toContain('aria-label="Rated 4 out of 5"');
     expect(markup).toContain("Loved the &lt;b&gt;energy&lt;/b&gt;");
-    expect(t).toContain("Hackathon · 9 Dec 2026");
+    expect(t).toContain("Zero Code · 9 Dec 2026");
   });
 
   it("an unreadable published list never breaks the page (the section is left out)", async () => {
@@ -607,7 +607,7 @@ describe("admin view", () => {
   const row = {
     id: U(1),
     rating: 4,
-    event_slug: "hackathon",
+    event_slug: "zero-code",
     comment: "Well organised.",
     publish_consent: true,
     status: "new" as const,
@@ -645,7 +645,7 @@ describe("admin view", () => {
     expect(t).toContain(
       "2 in total, average rating 3.0 of 5 (admin only — never shown publicly), 0 published.",
     );
-    expect(t).toContain("4 of 5 (Good) — Hackathon");
+    expect(t).toContain("4 of 5 (Good) — Zero Code");
     expect(t).toContain("Mark it Reviewed (and save) before publishing.");
     expect(t).toContain("The author did not allow publication — this feedback stays private.");
     expect(markup.match(/<button[^>]*disabled=""[^>]*>Publish<\/button>/g)).toHaveLength(2);

@@ -58,11 +58,11 @@ describe("CMS configuration", () => {
 
 describe("rows ⇄ domain (NULL / TBA contract, provenance)", () => {
   it("treats a row without content as an event without details (all TBA)", () => {
-    expect(recordToDetails(emptyRecord("hackathon"), URL_)).toBeUndefined();
+    expect(recordToDetails(emptyRecord("zero-code"), URL_)).toBeUndefined();
   });
 
   it("refuses stored content without a source", () => {
-    expect(() => recordToDetails({ ...emptyRecord("hackathon"), venue: "Hall A" }, URL_)).toThrow(
+    expect(() => recordToDetails({ ...emptyRecord("zero-code"), venue: "Hall A" }, URL_)).toThrow(
       /no source/,
     );
   });
@@ -70,7 +70,7 @@ describe("rows ⇄ domain (NULL / TBA contract, provenance)", () => {
   it("maps content, ordered coordinators, provenance and stored files", () => {
     const details = recordToDetails(
       {
-        ...emptyRecord("hackathon"),
+        ...emptyRecord("zero-code"),
         venue: "Main Auditorium",
         registration_status: "open",
         registration_url: "https://forms.gle/AbC123xyz",
@@ -79,7 +79,7 @@ describe("rows ⇄ domain (NULL / TBA contract, provenance)", () => {
         source_date: "2026-11-02",
         guidelines_file: {
           bucket: "ashwamedh-documents",
-          path: "events/hackathon/0b9f5d4e-8c5a-4f6e-9a1b-2c3d4e5f6a7b.pdf",
+          path: "events/zero-code/0b9f5d4e-8c5a-4f6e-9a1b-2c3d4e5f6a7b.pdf",
         },
         event_coordinators: [
           { name: "B", designation: null, phone: null, email: null, sort_order: 1 },
@@ -98,7 +98,7 @@ describe("rows ⇄ domain (NULL / TBA contract, provenance)", () => {
       source: { kind: "official-pdf", reference: "IT_Hackathon_2026.pdf", date: "2026-11-02" },
       venue: "Main Auditorium",
       status: "open",
-      pdf: `${URL_}/storage/v1/object/public/ashwamedh-documents/events/hackathon/0b9f5d4e-8c5a-4f6e-9a1b-2c3d4e5f6a7b.pdf`,
+      pdf: `${URL_}/storage/v1/object/public/ashwamedh-documents/events/zero-code/0b9f5d4e-8c5a-4f6e-9a1b-2c3d4e5f6a7b.pdf`,
     });
     expect(details?.coordinators?.map((c) => c.name)).toEqual(["A", "B"]);
     expect(details?.teamSize).toBeUndefined();
@@ -150,14 +150,14 @@ describe("public event loader", () => {
     vi.stubEnv("SUPABASE_URL", URL_);
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", KEY);
     const rows = eventInventory.map((e) => emptyRecord(e.slug));
-    const hackathon = rows.find((r) => r.event_slug === "hackathon")!;
-    Object.assign(hackathon, {
+    const zeroCode = rows.find((r) => r.event_slug === "zero-code")!;
+    Object.assign(zeroCode, {
       venue: "Main Auditorium",
       source_kind: "owner-confirmed",
       source_reference: "Test fixture",
       source_date: "2026-10-08",
     });
-    rows.push({ ...emptyRecord("debate"), event_slug: "not-in-inventory" });
+    rows.push({ ...emptyRecord("extempore"), event_slug: "not-in-inventory" });
     const calls = postgrestStub(rows);
     const { loadEvents, loadEvent } = await import("@/lib/cms/events");
 
@@ -165,14 +165,14 @@ describe("public event loader", () => {
     expect(all.map((e) => [e.slug, e.name, e.category, e.department])).toEqual(
       events.map((e) => [e.slug, e.name, e.category, e.department]),
     );
-    expect(all.find((e) => e.slug === "hackathon")?.venue).toBe("Main Auditorium");
-    expect(all.find((e) => e.slug === "debate")?.venue).toBeNull();
+    expect(all.find((e) => e.slug === "zero-code")?.venue).toBe("Main Auditorium");
+    expect(all.find((e) => e.slug === "extempore")?.venue).toBeNull();
     expect(calls[0]?.init).toMatchObject({ cache: "force-cache", next: { tags: [EVENTS_TAG] } });
     expect(calls[0]?.url).toContain(`${URL_}/rest/v1/events_content`);
 
-    expect((await loadEvent("hackathon"))?.venue).toBe("Main Auditorium");
-    expect(calls[1]?.init).toMatchObject({ next: { tags: [eventTag("hackathon")] } });
-    expect(new URL(calls[1]!.url).searchParams.get("event_slug")).toBe("eq.hackathon");
+    expect((await loadEvent("zero-code"))?.venue).toBe("Main Auditorium");
+    expect(calls[1]?.init).toMatchObject({ next: { tags: [eventTag("zero-code")] } });
+    expect(new URL(calls[1]!.url).searchParams.get("event_slug")).toBe("eq.zero-code");
   });
 
   it("database mode keeps registration validation: an unsafe stored link fails, never renders", async () => {
@@ -180,7 +180,7 @@ describe("public event loader", () => {
     vi.stubEnv("SUPABASE_URL", URL_);
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", KEY);
     const row = {
-      ...emptyRecord("hackathon"),
+      ...emptyRecord("zero-code"),
       registration_status: "open" as const,
       registration_url: "https://evil.example/phish",
       source_kind: "owner-confirmed" as const,
@@ -189,7 +189,7 @@ describe("public event loader", () => {
     };
     postgrestStub([row]);
     const { loadEvent } = await import("@/lib/cms/events");
-    await expect(loadEvent("hackathon")).rejects.toThrow(/registrationLink .* not allowed/);
+    await expect(loadEvent("zero-code")).rejects.toThrow(/registrationLink .* not allowed/);
   });
 
   it("database mode shows Register Now only for open + official Google Form", async () => {
@@ -197,7 +197,7 @@ describe("public event loader", () => {
     vi.stubEnv("SUPABASE_URL", URL_);
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", KEY);
     const base = {
-      ...emptyRecord("hackathon"),
+      ...emptyRecord("zero-code"),
       registration_url: "https://forms.gle/AbC123xyz",
       source_kind: "official-form" as const,
       source_reference: "IT Hackathon form",
@@ -211,7 +211,7 @@ describe("public event loader", () => {
       postgrestStub([{ ...base, registration_status: status }]);
       vi.resetModules();
       const { loadEvent } = await import("@/lib/cms/events");
-      expect(registrationState((await loadEvent("hackathon"))!).kind, status).toBe(kind);
+      expect(registrationState((await loadEvent("zero-code"))!).kind, status).toBe(kind);
     }
   });
 });

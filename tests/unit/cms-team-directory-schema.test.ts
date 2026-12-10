@@ -169,7 +169,7 @@ describe("upload tickets", () => {
   it("add team-photo tickets at team/<uuid>; other kinds keep their rules", async () => {
     await ticket(1, `team/${uuid(1)}.jpg`);
     for (const [slug, kind, path, type] of [
-      ["hackathon", "team-photo", `team/${uuid(2)}.png`, "image/png"], // no event
+      ["zero-code", "team-photo", `team/${uuid(2)}.png`, "image/png"], // no event
       [null, "team-photo", `team/${uuid(3)}.pdf`, "application/pdf"],
       [null, "team-photo", `team/sub/${uuid(4)}.png`, "image/png"],
       [null, "team-photo", `logos/${uuid(5)}.png`, "image/png"],

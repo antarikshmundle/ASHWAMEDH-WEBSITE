@@ -21,12 +21,12 @@ const OFFICIAL_ONLY: (keyof EventRecord)[] = [
   "pdf",
 ];
 
-describe("event inventory (master prompt §6 + decisions log)", () => {
-  it("has exactly 15 Technomedh, 15 Cultural and 11 Sports events", () => {
-    expect(getEventsByVertical("technomedh")).toHaveLength(15);
-    expect(getEventsByVertical("cultural")).toHaveLength(15);
+describe("event inventory (decisions log INV-03)", () => {
+  it("has exactly 14 Technomedh, 14 Cultural and 11 Sports events (INV-03)", () => {
+    expect(getEventsByVertical("technomedh")).toHaveLength(14);
+    expect(getEventsByVertical("cultural")).toHaveLength(14);
     expect(getEventsByVertical("sports")).toHaveLength(11);
-    expect(events).toHaveLength(41);
+    expect(events).toHaveLength(39);
   });
 
   it("uses official names (OD-01, OD-02)", () => {
@@ -37,23 +37,30 @@ describe("event inventory (master prompt §6 + decisions log)", () => {
     expect(names).not.toContain("Project Exhibition");
   });
 
-  it("has exactly one AI & DS Technomedh event: Short Film Making (INV-01, replaces D3)", () => {
+  it("keeps the renamed AI & DS Technomedh event on its existing slug (INV-03)", () => {
     const aiDs = getEventsByVertical("technomedh").filter((e) => e.department === "AI & DS");
-    expect(aiDs.map((e) => [e.slug, e.name])).toEqual([["short-film-making", "Short Film Making"]]);
-    // Appended last: every earlier Technomedh event keeps its position (order and card art).
-    expect(getEventsByVertical("technomedh").at(-1)?.slug).toBe("short-film-making");
+    expect(aiDs.map((e) => [e.slug, e.name])).toEqual([
+      ["short-film-making", "Departmental Short Film Making Competition"],
+    ]);
   });
 
-  it("keeps the existing AI & DS Cultural event unchanged (Debate)", () => {
-    const debate = getEventsByVertical("cultural").filter((e) => e.department === "AI & DS");
-    expect(debate.map((e) => [e.slug, e.name])).toEqual([["debate", "Debate"]]);
+  it("has Extempore as the AI & DS Cultural event (INV-03; Debate removed)", () => {
+    const aiDs = getEventsByVertical("cultural").filter((e) => e.department === "AI & DS");
+    expect(aiDs.map((e) => [e.slug, e.name])).toEqual([["extempore", "Extempore"]]);
+  });
+
+  it("labels the Electrical department without “/ E&P” (INV-03)", () => {
+    expect(
+      events.filter((e) => e.department === "Electrical Engineering").map((e) => e.slug),
+    ).toEqual(["project-competition", "mono-acting"]);
+    expect(events.some((e) => e.department === "Electrical Engineering / E&P")).toBe(false);
   });
 
   it("has unique, URL-safe slugs", () => {
     const ids = events.map((e) => e.slug);
     expect(new Set(ids).size).toBe(ids.length);
     for (const id of ids) expect(id).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
-    expect(getEventBySlug("sdgineer")?.name).toBe("SDGineer (Poster Presentation)");
+    expect(getEventBySlug("green-ovation")?.name).toBe("Green-ovation");
   });
 
   it("gives every non-sports event a department and no sports event one", () => {

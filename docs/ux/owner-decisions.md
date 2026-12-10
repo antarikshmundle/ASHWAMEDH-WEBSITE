@@ -89,6 +89,10 @@ placeholder is used instead.
 | OD-14 | Cultural Night participation | `/cultural-night` may show a **"What's On"** section with only these confirmed components: **Group Dance · Singing · Solo Dance · Inauguration / Stage Performances**. **No public registration** by default. Registration is added only if organisers later provide an official process or form. |
 | OD-16 | Department on listing cards  | **Yes.** Event cards display the department (confirmed metadata). Sports cards have no department, so the line is omitted.                                                                                                                                                                        |
 
+> Historical note (INV-03, 2026-12-10): OD-03 refers to the reference image's Hackathon card; Hackathon
+> is no longer in the 2026 inventory, and the rule (no invented description or team size) applies to
+> every event. OD-02's "Electrical / E&P" department is now labelled **Electrical Engineering**.
+
 ## Standing imagery rule (D5)
 
 All photorealistic imagery in the reference is **design reference only**. This covers the category

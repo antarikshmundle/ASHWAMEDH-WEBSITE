@@ -14,7 +14,7 @@ import { formatIst, istLocalToIso, istYear, isoToIstLocal } from "@/lib/format-i
 
 /** Phase 0 track A — IST datetime-local handling, form validation and the conflict hint. */
 
-const identity = eventInventory.find((e) => e.slug === "hackathon")!;
+const identity = eventInventory.find((e) => e.slug === "zero-code")!;
 const TODAY = new Date("2026-12-09T06:00:00Z");
 const SOURCE = {
   sourceKind: "owner-confirmed",
@@ -96,7 +96,7 @@ describe("event form — structured start / end", () => {
 
   it("re-displays stored values in IST; a revision without the keys shows empty fields", () => {
     const record = {
-      event_slug: "hackathon",
+      event_slug: "zero-code",
       description: null,
       rules: null,
       eligibility: null,

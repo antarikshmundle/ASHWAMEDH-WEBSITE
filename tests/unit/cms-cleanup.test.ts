@@ -92,23 +92,23 @@ describe("planCleanup", () => {
         referenced: new Set([U(1)]),
         objects: [
           { bucket: "ashwamedh-images", path: withRow.path, writtenAt: ago(90 * H) }, // has row
-          { bucket: "ashwamedh-images", path: "events/debate/a.png", writtenAt: ago(25 * H) },
-          { bucket: "ashwamedh-documents", path: "events/debate/b.pdf", writtenAt: ago(2 * H) },
+          { bucket: "ashwamedh-images", path: "events/extempore/a.png", writtenAt: ago(25 * H) },
+          { bucket: "ashwamedh-documents", path: "events/extempore/b.pdf", writtenAt: ago(2 * H) },
           {
             bucket: "ashwamedh-staging",
-            path: "events/debate/c.png",
+            path: "events/extempore/c.png",
             writtenAt: ago(STAGING_GRACE_MS),
           },
           {
             bucket: "ashwamedh-staging",
-            path: "events/debate/d.png",
+            path: "events/extempore/d.png",
             writtenAt: ago(30 * 60 * 1000),
           },
         ],
       }),
     );
-    expect(plan.orphans.map((o) => o.path)).toEqual(["events/debate/a.png"]);
-    expect(plan.staging.map((o) => o.path)).toEqual(["events/debate/c.png"]);
+    expect(plan.orphans.map((o) => o.path)).toEqual(["events/extempore/a.png"]);
+    expect(plan.staging.map((o) => o.path)).toEqual(["events/extempore/c.png"]);
     expect(plan.kept.inGrace).toBe(2);
   });
 
@@ -249,12 +249,12 @@ describe("applyCleanup", () => {
   it("re-checks active uploads and rows right before deleting objects", async () => {
     const orphan = {
       bucket: "ashwamedh-images",
-      path: "events/debate/a.png",
+      path: "events/extempore/a.png",
       writtenAt: ago(30 * H),
     };
     const staged = {
       bucket: "ashwamedh-staging",
-      path: "events/debate/b.png",
+      path: "events/extempore/b.png",
       writtenAt: ago(3 * H),
     };
     respond = (call) =>

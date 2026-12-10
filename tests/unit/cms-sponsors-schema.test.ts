@@ -77,7 +77,7 @@ beforeAll(async () => {
     .filter((f) => f.endsWith(".sql"))
     .sort())
     await db.exec(readFileSync(join(MIGRATIONS, file), "utf8"));
-  await db.query("insert into public.events_content (event_slug) values ('hackathon')");
+  await db.query("insert into public.events_content (event_slug) values ('zero-code')");
 }, 60_000);
 afterAll(() => db?.close());
 
@@ -92,7 +92,7 @@ describe("upload tickets", () => {
   it("add sponsor-logo tickets at logos/<uuid>; event and gallery tickets keep their rules", async () => {
     await ticket(1, `logos/${uuid(1)}.png`);
     for (const [slug, kind, path, type] of [
-      ["hackathon", "sponsor-logo", `logos/${uuid(2)}.png`, "image/png"], // no event
+      ["zero-code", "sponsor-logo", `logos/${uuid(2)}.png`, "image/png"], // no event
       [null, "sponsor-logo", `logos/${uuid(3)}.pdf`, "application/pdf"], // images only
       [null, "sponsor-logo", `logos/sub/${uuid(4)}.png`, "image/png"],
       [null, "sponsor-logo", `gallery/${uuid(5)}.png`, "image/png"],
@@ -110,8 +110,8 @@ describe("upload tickets", () => {
     // unchanged: event and gallery tickets
     expect(
       await fails(
-        "insert into public.cms_upload_tickets (event_slug, kind, object_path, original_name, declared_type, declared_size) values ('hackathon', 'image', $1, 'a.png', 'image/png', 1)",
-        [`events/hackathon/${uuid(10)}.png`],
+        "insert into public.cms_upload_tickets (event_slug, kind, object_path, original_name, declared_type, declared_size) values ('zero-code', 'image', $1, 'a.png', 'image/png', 1)",
+        [`events/zero-code/${uuid(10)}.png`],
       ),
     ).toBe("");
     expect(
@@ -128,7 +128,7 @@ describe("upload tickets", () => {
     ).toMatch(/cms_invalid_ticket/);
     expect(
       await fails(
-        "select public.cms_finalize_upload($1, 'hackathon', 'image', now(), '{}'::jsonb)",
+        "select public.cms_finalize_upload($1, 'zero-code', 'image', now(), '{}'::jsonb)",
         [uuid(1)],
       ),
     ).toMatch(/cms_invalid_ticket/);

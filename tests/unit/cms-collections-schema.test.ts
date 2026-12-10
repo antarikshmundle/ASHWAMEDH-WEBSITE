@@ -67,7 +67,7 @@ beforeAll(async () => {
     .filter((f) => f.endsWith(".sql"))
     .sort())
     await db.exec(readFileSync(join(MIGRATIONS, file), "utf8"));
-  await db.query("insert into public.events_content (event_slug) values ('hackathon')");
+  await db.query("insert into public.events_content (event_slug) values ('zero-code')");
 }, 60_000);
 afterAll(() => db?.close());
 
@@ -76,24 +76,24 @@ describe("upload tickets", () => {
     const G = (n: number) => `gallery/${uuid(n)}.png`;
     expect(await fails("select 1")).toBe("");
     // event tickets: unchanged
-    await ticket(1, "image", `events/hackathon/${uuid(1)}.png`, "hackathon");
+    await ticket(1, "image", `events/zero-code/${uuid(1)}.png`, "zero-code");
     expect(
       await fails(
         "insert into public.cms_upload_tickets (event_slug, kind, object_path, original_name, declared_type, declared_size) values (null, 'image', $1, 'a.png', 'image/png', 1)",
-        [`events/hackathon/${uuid(2)}.png`],
+        [`events/zero-code/${uuid(2)}.png`],
       ),
     ).toMatch(/path_slug/);
     expect(
       await fails(
-        "insert into public.cms_upload_tickets (event_slug, kind, object_path, original_name, declared_type, declared_size) values ('hackathon', 'image', $1, 'a.png', 'image/png', 1)",
+        "insert into public.cms_upload_tickets (event_slug, kind, object_path, original_name, declared_type, declared_size) values ('zero-code', 'image', $1, 'a.png', 'image/png', 1)",
         [G(3)],
       ),
     ).toMatch(/path_slug/);
     // gallery tickets
     await ticket(10, "gallery", G(10), null);
     for (const [slug, path, type] of [
-      ["hackathon", G(11), "image/png"], // gallery has no event
-      [null, `events/hackathon/${uuid(12)}.png`, "image/png"],
+      ["zero-code", G(11), "image/png"], // gallery has no event
+      [null, `events/zero-code/${uuid(12)}.png`, "image/png"],
       [null, `gallery/${uuid(13)}.pdf`, "application/pdf"], // images only
       [null, `gallery/sub/${uuid(14)}.png`, "image/png"],
       [null, `gallery/../${uuid(15)}.png`, "image/png"],
@@ -114,7 +114,7 @@ describe("upload tickets", () => {
     // an event finalize can never use a gallery ticket
     expect(
       await fails(
-        "select public.cms_finalize_upload($1, 'hackathon', 'image', now(), '{}'::jsonb)",
+        "select public.cms_finalize_upload($1, 'zero-code', 'image', now(), '{}'::jsonb)",
         [uuid(10)],
       ),
     ).toMatch(/cms_invalid_ticket/);
@@ -185,7 +185,7 @@ describe("gallery items", () => {
     );
     await db.query(
       "insert into public.cms_files (id, bucket, path, original_name, mime_type, size_bytes, category) values ($1, 'ashwamedh-documents', $2, 'r.pdf', 'application/pdf', 10, 'document')",
-      [uuid(50), `events/hackathon/${uuid(50)}.pdf`],
+      [uuid(50), `events/zero-code/${uuid(50)}.pdf`],
     );
     expect(
       await fails("update public.gallery_items set file_id = $1 where id = $2", [

@@ -60,7 +60,7 @@ describe("validation", () => {
   const VALID = {
     participantName: "  Asha   Patil ",
     certificateType: "first-place",
-    eventSlug: "hackathon",
+    eventSlug: "zero-code",
     issueDate: "2026-12-01",
     note: "",
     sourceKind: "official-pdf",
@@ -74,7 +74,7 @@ describe("validation", () => {
       payload: {
         participant_name: "Asha Patil",
         certificate_type: "first-place",
-        event_slug: "hackathon",
+        event_slug: "zero-code",
         issue_date: "2026-12-01",
         admin_note: null,
         source_kind: "official-pdf",
@@ -230,7 +230,7 @@ const issuedRow = {
   certificate_code: CODE,
   participant_name: "Asha Patil",
   certificate_type: "first-place",
-  event_slug: "hackathon",
+  event_slug: "zero-code",
   issue_date: "2026-12-01",
   status: "issued",
 };
@@ -337,7 +337,7 @@ describe("public verification", () => {
       code: CODE,
       name: "Asha Patil",
       type: "1st place",
-      event: "Hackathon",
+      event: "Zero Code",
       issueDate: "2026-12-01",
     });
     const [call] = lookups();
@@ -378,7 +378,7 @@ describe("admin services and actions", () => {
   const VALUES = {
     participantName: "Asha Patil",
     certificateType: "participation",
-    eventSlug: "hackathon",
+    eventSlug: "zero-code",
     issueDate: "2026-12-01",
     note: "",
     sourceKind: "official-pdf",
@@ -543,7 +543,7 @@ describe("verification page", () => {
     expect(t).toContain("This certificate is genuine.");
     expect(t).toContain("Asha Patil");
     expect(t).toContain("1st place");
-    expect(t).toContain("Hackathon");
+    expect(t).toContain("Zero Code");
     expect(t).toContain("1 December 2026");
     expect(t).not.toMatch(/source|note|issued_at/i);
   });
@@ -575,7 +575,7 @@ describe("admin view", () => {
     certificate_code: CODE,
     participant_name: "Asha Patil",
     certificate_type: "participation" as const,
-    event_slug: "hackathon",
+    event_slug: "zero-code",
     issue_date: "2026-12-01",
     status: "issued" as const,
     issued_at: "2026-12-02T04:30:00+00:00",
@@ -606,12 +606,12 @@ describe("admin view", () => {
         status: "revoked" as never,
         revoked_at: "2026-12-03T00:00:00Z",
       },
-      { ...row, id: U(4), certificate_code: "ASH-CCCC-CCCC-CCCC-CCCC", event_slug: "debate" },
+      { ...row, id: U(4), certificate_code: "ASH-CCCC-CCCC-CCCC-CCCC", event_slug: "extempore" },
     ]);
     expect(views.map((v) => v.possibleDuplicate)).toEqual([true, true, false, false]);
     expect(views[0]).toMatchObject({
       code: CODE,
-      eventName: "Hackathon",
+      eventName: "Zero Code",
       issuedAt: expect.stringMatching(/IST/),
     });
   });
@@ -636,7 +636,7 @@ describe("admin view", () => {
             issued_at: null,
           },
         ])}
-        events={[{ value: "hackathon", label: "Technomedh — Hackathon" }]}
+        events={[{ value: "zero-code", label: "Technomedh — Zero Code" }]}
       />,
     );
     const t = text(markup);

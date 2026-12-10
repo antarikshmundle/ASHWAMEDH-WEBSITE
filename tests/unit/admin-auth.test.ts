@@ -332,19 +332,19 @@ describe("admin proxy (optimistic check)", () => {
   });
 
   it("lets only exact inventory slugs reach event pages (Phase 10.3)", async () => {
-    for (const slug of ["hackathon", "tug-of-war", "100m-running"]) {
+    for (const slug of ["zero-code", "tug-of-war", "100m-running"]) {
       const { response } = await run(`/events/${slug}`);
       expect(response.headers.get("x-middleware-rewrite"), slug).toBeNull();
       expect(response.headers.get("location"), slug).toBeNull();
       expect(response.headers.get("x-robots-tag"), slug).toBeNull();
     }
     for (const slug of [
-      "Hackathon",
-      "HACKATHON",
-      "hackathon-2026",
+      "Zero Code",
+      "ZERO-CODE",
+      "zero-code-2026",
       "not-an-event",
       "cultural-night",
-      "%68ackathon",
+      "%7aero-code",
     ]) {
       const { response } = await run(`/events/${slug}`);
       expect(response.headers.get("x-middleware-rewrite"), slug).toBe(

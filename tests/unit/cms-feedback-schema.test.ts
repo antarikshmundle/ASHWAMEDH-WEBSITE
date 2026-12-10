@@ -58,7 +58,9 @@ beforeAll(async () => {
     .sort();
   expect(files).toContain(MIGRATION);
   for (const file of files) await db.exec(readFileSync(join(MIGRATIONS, file), "utf8"));
-  await db.exec("insert into public.events_content (event_slug) values ('hackathon'), ('debate')");
+  await db.exec(
+    "insert into public.events_content (event_slug) values ('zero-code'), ('extempore')",
+  );
 }, 60_000);
 afterAll(() => db?.close());
 
@@ -94,7 +96,7 @@ describe("feedback schema", () => {
   });
 
   it("event: an existing event or none", async () => {
-    expect(await entry(3, { event_slug: "hackathon" })).toBe("");
+    expect(await entry(3, { event_slug: "zero-code" })).toBe("");
     expect(await entry(4, { event_slug: "made-up-event" })).toMatch(/foreign key/);
   });
 
@@ -133,7 +135,7 @@ describe("feedback schema", () => {
       "comment = 'Edited by someone else'",
       "comment = null",
       "publish_consent = false",
-      "event_slug = 'debate'",
+      "event_slug = 'extempore'",
       "consent_version = 'v2'",
       "consented_at = now()",
       "created_at = now()",
@@ -143,7 +145,7 @@ describe("feedback schema", () => {
   });
 
   it("deleting an event keeps its feedback (SET NULL), even with the guard", async () => {
-    await db.exec("delete from public.events_content where event_slug = 'hackathon'");
+    await db.exec("delete from public.events_content where event_slug = 'zero-code'");
     expect((await one(3)).event_slug).toBeNull();
   });
 

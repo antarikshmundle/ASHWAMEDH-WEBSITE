@@ -28,7 +28,7 @@ vi.mock("next/link", () => ({
 const ORIGIN = "https://abcdefghijklmnop.supabase.co";
 const UUID = "0b9f5d4e-8c5a-4f6e-9a1b-2c3d4e5f6a7b";
 const IMAGES = `${ORIGIN}/storage/v1/object/public/ashwamedh-images/events`;
-const good = (slug = "hackathon", name = `${UUID}.webp`) => `${IMAGES}/${slug}/${name}`;
+const good = (slug = "zero-code", name = `${UUID}.webp`) => `${IMAGES}/${slug}/${name}`;
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -110,10 +110,10 @@ describe("storage origin and optimizer patterns", () => {
       good().replace(".supabase.co", ".supabase.co:444"),
       good().replace("abcdefghijklmnop", "other"),
       `${good()}?v=1`,
-      `${ORIGIN}/storage/v1/object/public/ashwamedh-documents/events/hackathon/${UUID}.pdf`,
-      `${ORIGIN}/storage/v1/object/public/ashwamedh-staging/events/hackathon/${UUID}.png`,
-      `${ORIGIN}/storage/v1/object/sign/ashwamedh-images/events/hackathon/${UUID}.png`,
-      `https://evil.example/storage/v1/object/public/ashwamedh-images/events/hackathon/${UUID}.png`,
+      `${ORIGIN}/storage/v1/object/public/ashwamedh-documents/events/zero-code/${UUID}.pdf`,
+      `${ORIGIN}/storage/v1/object/public/ashwamedh-staging/events/zero-code/${UUID}.png`,
+      `${ORIGIN}/storage/v1/object/sign/ashwamedh-images/events/zero-code/${UUID}.png`,
+      `https://evil.example/storage/v1/object/public/ashwamedh-images/events/zero-code/${UUID}.png`,
     ])
       expect(allowed(url), url).toBe(false);
 
@@ -125,11 +125,11 @@ describe("storage origin and optimizer patterns", () => {
 });
 
 describe("eventImageSrc — uploaded images", () => {
-  const src = (value: string | null, slug = "hackathon") => eventImageSrc(value, slug, ORIGIN);
+  const src = (value: string | null, slug = "zero-code") => eventImageSrc(value, slug, ORIGIN);
 
   it("accepts the exact Storage URL of this event's uploaded image", () => {
     for (const ext of ["jpg", "png", "webp"])
-      expect(src(good("hackathon", `${UUID}.${ext}`))).toBe(good("hackathon", `${UUID}.${ext}`));
+      expect(src(good("zero-code", `${UUID}.${ext}`))).toBe(good("zero-code", `${UUID}.${ext}`));
     expect(src(good("rocketry"), "rocketry")).toBe(good("rocketry"));
   });
 
@@ -145,24 +145,24 @@ describe("eventImageSrc — uploaded images", () => {
     ])
       expect(src(value), value).toBeNull();
     // Without a configured project, no uploaded image is accepted.
-    expect(eventImageSrc(good(), "hackathon", null)).toBeNull();
+    expect(eventImageSrc(good(), "zero-code", null)).toBeNull();
   });
 
   it("rejects other buckets, other events, unknown slugs and odd paths", () => {
     for (const [value, slug] of [
-      [good("rocketry"), "hackathon"], // another event's folder
+      [good("rocketry"), "zero-code"], // another event's folder
       [good("not-an-event"), "not-an-event"],
-      [good().replace("ashwamedh-images", "ashwamedh-documents"), "hackathon"],
-      [good().replace("ashwamedh-images", "ashwamedh-staging"), "hackathon"],
-      [good().replace("/object/public/", "/object/sign/"), "hackathon"],
-      [good().replace("/object/public/", "/render/image/public/"), "hackathon"],
-      [`${IMAGES}/hackathon/sub/${UUID}.png`, "hackathon"],
-      [`${IMAGES}/hackathon/../rocketry/${UUID}.png`, "hackathon"],
-      [`${IMAGES}/hackathon/%2e%2e/rocketry/${UUID}.png`, "hackathon"],
-      [`${IMAGES}/hackathon%2F${UUID}.png`, "hackathon"],
-      [`${IMAGES}/hackathon/${UUID}%2Epng`, "hackathon"],
-      [`${IMAGES}//hackathon/${UUID}.png`, "hackathon"],
-      [`${IMAGES}/Hackathon/${UUID}.png`, "Hackathon"],
+      [good().replace("ashwamedh-images", "ashwamedh-documents"), "zero-code"],
+      [good().replace("ashwamedh-images", "ashwamedh-staging"), "zero-code"],
+      [good().replace("/object/public/", "/object/sign/"), "zero-code"],
+      [good().replace("/object/public/", "/render/image/public/"), "zero-code"],
+      [`${IMAGES}/zero-code/sub/${UUID}.png`, "zero-code"],
+      [`${IMAGES}/zero-code/../rocketry/${UUID}.png`, "zero-code"],
+      [`${IMAGES}/zero-code/%2e%2e/rocketry/${UUID}.png`, "zero-code"],
+      [`${IMAGES}/zero-code%2F${UUID}.png`, "zero-code"],
+      [`${IMAGES}/zero-code/${UUID}%2Epng`, "zero-code"],
+      [`${IMAGES}//zero-code/${UUID}.png`, "zero-code"],
+      [`${IMAGES}/Zero-Code/${UUID}.png`, "Zero-Code"],
     ] as const)
       expect(src(value, slug), value).toBeNull();
   });
@@ -173,22 +173,22 @@ describe("eventImageSrc — uploaded images", () => {
       `${good()}#x`,
       `${good()}/`,
       ` ${good()}`,
-      good("hackathon", `${UUID.toUpperCase()}.png`),
-      good("hackathon", `${UUID.slice(0, 24)}${UUID.slice(24).toUpperCase()}.png`),
-      good("hackathon", `${UUID}.jpeg`),
-      good("hackathon", `${UUID}.PNG`),
-      good("hackathon", `${UUID}.gif`),
-      good("hackathon", `${UUID}.svg`),
-      good("hackathon", `${UUID}.png.svg`),
-      good("hackathon", `${UUID}.svg.png`),
-      good("hackathon", "poster.png"),
-      good("hackathon", `${UUID}`),
+      good("zero-code", `${UUID.toUpperCase()}.png`),
+      good("zero-code", `${UUID.slice(0, 24)}${UUID.slice(24).toUpperCase()}.png`),
+      good("zero-code", `${UUID}.jpeg`),
+      good("zero-code", `${UUID}.PNG`),
+      good("zero-code", `${UUID}.gif`),
+      good("zero-code", `${UUID}.svg`),
+      good("zero-code", `${UUID}.png.svg`),
+      good("zero-code", `${UUID}.svg.png`),
+      good("zero-code", "poster.png"),
+      good("zero-code", `${UUID}`),
     ])
       expect(src(value), value).toBeNull();
   });
 
   it("keeps repository images as before", () => {
-    expect(src("/images/events/hackathon.webp")).toBe("/images/events/hackathon.webp");
+    expect(src("/images/events/zero-code.webp")).toBe("/images/events/zero-code.webp");
     expect(src("/images/events/a.png?v=1")).toBeNull();
   });
 });
@@ -197,7 +197,7 @@ describe("eventImageSrc — uploaded images", () => {
 
 const record = (over: Partial<EventContentRecord> = {}): EventContentRecord => ({
   ...{
-    event_slug: "hackathon",
+    event_slug: "zero-code",
     description: null,
     rules: null,
     eligibility: null,
@@ -223,8 +223,8 @@ const record = (over: Partial<EventContentRecord> = {}): EventContentRecord => (
   },
   ...over,
 });
-const IMAGE_FILE = { bucket: "ashwamedh-images" as const, path: `events/hackathon/${UUID}.webp` };
-const PDF_FILE = { bucket: "ashwamedh-documents" as const, path: `events/hackathon/${UUID}.pdf` };
+const IMAGE_FILE = { bucket: "ashwamedh-images" as const, path: `events/zero-code/${UUID}.webp` };
+const PDF_FILE = { bucket: "ashwamedh-documents" as const, path: `events/zero-code/${UUID}.pdf` };
 
 describe("stored files → public URLs and alt text", () => {
   it("maps an uploaded image with its alt text and an uploaded guidelines PDF", () => {
@@ -238,10 +238,10 @@ describe("stored files → public URLs and alt text", () => {
     expect(details.image).toBe(good());
     expect(details.imageAlt).toBe("Teams presenting at the 2025 hackathon");
     expect(details.pdf).toBe(
-      `${ORIGIN}/storage/v1/object/public/ashwamedh-documents/events/hackathon/${UUID}.pdf`,
+      `${ORIGIN}/storage/v1/object/public/ashwamedh-documents/events/zero-code/${UUID}.pdf`,
     );
     const event = buildEvent(
-      eventInventory.find((e) => e.slug === "hackathon")!,
+      eventInventory.find((e) => e.slug === "zero-code")!,
       details,
     );
     expect(eventImageSrc(event.image, event.slug, ORIGIN)).toBe(good());
@@ -255,8 +255,8 @@ describe("stored files → public URLs and alt text", () => {
       imageAlt: undefined,
     });
     expect(
-      recordToDetails(record({ image_path: "/images/events/hackathon.webp" }), ORIGIN),
-    ).toMatchObject({ image: "/images/events/hackathon.webp", imageAlt: undefined });
+      recordToDetails(record({ image_path: "/images/events/zero-code.webp" }), ORIGIN),
+    ).toMatchObject({ image: "/images/events/zero-code.webp", imageAlt: undefined });
   });
 
   it("ignores a file reference that is not this event's stored file (fails safe)", () => {
@@ -266,11 +266,11 @@ describe("stored files → public URLs and alt text", () => {
       { bucket: "ashwamedh-images" as const, path: `events/rocketry/${UUID}.webp`, alt_text: "x" },
       {
         bucket: "ashwamedh-images" as const,
-        path: `events/hackathon/../x/${UUID}.webp`,
+        path: `events/zero-code/../x/${UUID}.webp`,
         alt_text: "x",
       },
-      { bucket: "ashwamedh-images" as const, path: `events/hackathon/${UUID}.svg`, alt_text: "x" },
-      { bucket: "ashwamedh-images" as const, path: `events/hackathon/${UUID}xwebp`, alt_text: "x" },
+      { bucket: "ashwamedh-images" as const, path: `events/zero-code/${UUID}.svg`, alt_text: "x" },
+      { bucket: "ashwamedh-images" as const, path: `events/zero-code/${UUID}xwebp`, alt_text: "x" },
       { bucket: "ashwamedh-images" as const, path: `gallery/${UUID}.webp`, alt_text: "x" },
     ]) {
       const details = recordToDetails(record({ image_file }), ORIGIN);
@@ -280,25 +280,25 @@ describe("stored files → public URLs and alt text", () => {
     for (const guidelines_file of [
       { bucket: "ashwamedh-images" as const, path: PDF_FILE.path },
       { bucket: "ashwamedh-documents" as const, path: `events/rocketry/${UUID}.pdf` },
-      { bucket: "ashwamedh-documents" as const, path: `events/hackathon/${UUID}.html` },
+      { bucket: "ashwamedh-documents" as const, path: `events/zero-code/${UUID}.html` },
     ])
       expect(recordToDetails(record({ guidelines_file }), ORIGIN)?.pdf).toBeUndefined();
     warn.mockRestore();
   });
 
   it("buildEvent keeps alt text only with an image, trimmed; blank means decorative", () => {
-    const hackathon = eventInventory.find((e) => e.slug === "hackathon")!;
+    const zeroCode = eventInventory.find((e) => e.slug === "zero-code")!;
     const source: ContentSource = {
       kind: "owner-confirmed",
       reference: "Test",
       date: "2026-10-10",
     };
     const build = (details: Omit<EventDetailsInput, "source">) =>
-      buildEvent(hackathon, { source, ...details });
+      buildEvent(zeroCode, { source, ...details });
     expect(build({ image: good(), imageAlt: "  A poster  " }).imageAlt).toBe("A poster");
     expect(build({ image: good(), imageAlt: "   " }).imageAlt).toBeNull();
     expect(build({ imageAlt: "Orphan alt" }).imageAlt).toBeNull();
-    expect(buildEvent(hackathon).imageAlt).toBeNull();
+    expect(buildEvent(zeroCode).imageAlt).toBeNull();
   });
 });
 
@@ -306,10 +306,10 @@ describe("stored files → public URLs and alt text", () => {
 
 describe("rendering uploaded media", () => {
   const html = (node: ReactNode) => renderToString(node).replace(/<!-- -->/g, "");
-  const hackathon = eventInventory.find((e) => e.slug === "hackathon")!;
+  const zeroCode = eventInventory.find((e) => e.slug === "zero-code")!;
   const source: ContentSource = { kind: "owner-confirmed", reference: "Test", date: "2026-10-10" };
   const event = (details: Omit<EventDetailsInput, "source">) =>
-    buildEvent(hackathon, { source, ...details });
+    buildEvent(zeroCode, { source, ...details });
   const images = (markup: string) => markup.match(/<img [^>]*>/g) ?? [];
 
   it("renders an uploaded image through the optimizer with its official alt text", () => {
@@ -350,10 +350,10 @@ describe("rendering uploaded media", () => {
   });
 
   it("links an uploaded guidelines PDF; Coming Soon without one", () => {
-    const pdf = `${ORIGIN}/storage/v1/object/public/ashwamedh-documents/events/hackathon/${UUID}.pdf`;
+    const pdf = `${ORIGIN}/storage/v1/object/public/ashwamedh-documents/events/zero-code/${UUID}.pdf`;
     const withPdf = html(<EventDetail event={event({ pdf })} />);
     expect(withPdf).toContain(`href="${pdf}"`);
-    const without = html(<EventDetail event={buildEvent(hackathon)} />);
+    const without = html(<EventDetail event={buildEvent(zeroCode)} />);
     expect(without).not.toContain("ashwamedh-documents");
     expect(without).toMatch(/Coming Soon/);
   });

@@ -9,6 +9,8 @@ export type Department =
   | "Aeronautical Engineering"
   | "Chemical Engineering"
   | "Biotechnology"
+  | "Electrical Engineering"
+  /** Former label (pre-INV-03); kept for compatibility, no live event uses it. */
   | "Electrical Engineering / E&P"
   | "Civil Engineering"
   | "Computer Technology"

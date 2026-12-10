@@ -29,20 +29,20 @@ describe("contactHref", () => {
 
 describe("eventImageSrc", () => {
   it("falls back (null) when there is no image", () => {
-    expect(eventImageSrc(null, "hackathon")).toBeNull();
-    expect(eventImageSrc(" ", "hackathon")).toBeNull();
+    expect(eventImageSrc(null, "zero-code")).toBeNull();
+    expect(eventImageSrc(" ", "zero-code")).toBeNull();
   });
 
   it("accepts official images in /images/events/", () => {
-    expect(eventImageSrc("/images/events/hackathon.webp", "hackathon")).toBe(
-      "/images/events/hackathon.webp",
+    expect(eventImageSrc("/images/events/zero-code.webp", "zero-code")).toBe(
+      "/images/events/zero-code.webp",
     );
   });
 
   it("rejects paths the image optimizer is not configured for", () => {
-    expect(eventImageSrc("https://example.org/a.jpg", "hackathon")).toBeNull();
-    expect(eventImageSrc("/logos/pce-logo.png", "hackathon")).toBeNull();
-    expect(eventImageSrc("/images/events/a.jpg?v=2", "hackathon")).toBeNull();
-    expect(eventImageSrc("/images/events/../../secret.png", "hackathon")).toBeNull();
+    expect(eventImageSrc("https://example.org/a.jpg", "zero-code")).toBeNull();
+    expect(eventImageSrc("/logos/pce-logo.png", "zero-code")).toBeNull();
+    expect(eventImageSrc("/images/events/a.jpg?v=2", "zero-code")).toBeNull();
+    expect(eventImageSrc("/images/events/../../secret.png", "zero-code")).toBeNull();
   });
 });

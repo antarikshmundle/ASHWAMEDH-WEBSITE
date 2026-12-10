@@ -11,7 +11,7 @@ import {
 import { identityToSeedRows, recordToDetails } from "@/lib/cms/mapping";
 import type { EventContentRecord } from "@/lib/cms/schema";
 
-const identity = eventInventory.find((e) => e.slug === "hackathon")!;
+const identity = eventInventory.find((e) => e.slug === "zero-code")!;
 const TODAY = new Date("2026-10-09T12:00:00Z");
 const FORM = "https://forms.gle/AbC123xyz";
 const SOURCE = {

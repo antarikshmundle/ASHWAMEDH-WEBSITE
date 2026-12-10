@@ -29,7 +29,7 @@ const VALID = {
   name: "  Asha   Patil ",
   email: " asha@example.com ",
   phone: "",
-  eventSlug: "hackathon",
+  eventSlug: "zero-code",
   message: "  How do I register\r\nfor the hackathon?\n\n\n\nThanks  ",
 };
 
@@ -42,7 +42,7 @@ describe("validation", () => {
         name: "Asha Patil",
         contact_email: "asha@example.com",
         contact_phone: null,
-        event_slug: "hackathon",
+        event_slug: "zero-code",
         message: "How do I register\nfor the hackathon?\n\nThanks",
       },
     });
@@ -238,7 +238,7 @@ const submission = (over: Record<string, string | null> = {}) => {
     name: "Asha Patil",
     email: "asha@example.com",
     phone: "",
-    eventSlug: "hackathon",
+    eventSlug: "zero-code",
     message: "How do I register for the hackathon?",
     [HONEYPOT_FIELD]: "",
     [CONSENT_FIELD]: "on",
@@ -386,7 +386,7 @@ describe("public submission", () => {
           name: "Asha Patil",
           contact_email: "asha@example.com",
           contact_phone: "98765 43210",
-          event_slug: "hackathon",
+          event_slug: "zero-code",
           message: "How do I register for the hackathon?",
           reference: "HD-7K2M9QXA",
           consent_version: "2027-01",
@@ -590,7 +590,7 @@ describe("admin view", () => {
     name: "Asha Patil",
     contact_email: "asha@example.com",
     contact_phone: "+91 98765 43210",
-    event_slug: "hackathon",
+    event_slug: "zero-code",
     message: "Line one\nLine two",
     status: "resolved" as const,
     response: "Sent the details.",
@@ -605,7 +605,7 @@ describe("admin view", () => {
     expect(view).toMatchObject({
       version: row.updated_at,
       telHref: "tel:+919876543210",
-      eventName: "Hackathon",
+      eventName: "Zero Code",
       receivedAt: expect.stringMatching(/1 Dec 2026.*10:00.*IST/i),
       eligibleFrom: expect.stringMatching(/2 Mar 2027.*IST/),
     });

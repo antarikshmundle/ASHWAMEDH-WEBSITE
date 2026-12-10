@@ -52,7 +52,7 @@ beforeAll(async () => {
     .sort();
   expect(files).toContain(MIGRATION);
   for (const file of files) await db.exec(readFileSync(join(MIGRATIONS, file), "utf8"));
-  await db.exec("insert into public.events_content (event_slug) values ('hackathon')");
+  await db.exec("insert into public.events_content (event_slug) values ('zero-code')");
 }, 60_000);
 afterAll(() => db?.close());
 
@@ -108,7 +108,7 @@ describe("help desk schema", () => {
   });
 
   it("event: an existing event or none; an unknown slug is refused", async () => {
-    expect(await request(8, { event_slug: "hackathon" })).toBe("");
+    expect(await request(8, { event_slug: "zero-code" })).toBe("");
     expect(await request(9, { event_slug: "made-up-event" })).toMatch(/foreign key/);
   });
 

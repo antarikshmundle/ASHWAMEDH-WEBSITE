@@ -69,7 +69,7 @@ export interface RankedRow {
 const sortKey = (name: string) => name.normalize("NFC").replace(/\s+/g, " ").trim().toLowerCase();
 const byCodePoint = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
-/** Encodes a scope for a <select> value: "overall", "vertical:sports", "event:hackathon". */
+/** Encodes a scope for a <select> value: "overall", "vertical:sports", "event:zero-code". */
 export const scopeValue = (scope: Scope): string =>
   scope.kind === "overall"
     ? "overall"

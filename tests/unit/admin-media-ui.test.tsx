@@ -29,7 +29,7 @@ const IMAGE: MediaFileSummary = {
   name: "Hackathon poster.png",
   sizeBytes: 1_572_864,
   uploadedLabel: "10 Oct 2026, 1:15 pm IST",
-  url: `${URL_}/ashwamedh-images/events/hackathon/0b9f5d4e-8c5a-4f6e-9a1b-2c3d4e5f6a7b.png`,
+  url: `${URL_}/ashwamedh-images/events/zero-code/0b9f5d4e-8c5a-4f6e-9a1b-2c3d4e5f6a7b.png`,
   width: 1600,
   height: 900,
   altText: "Students presenting projects",
@@ -38,7 +38,7 @@ const PDF: MediaFileSummary = {
   name: "IT Hackathon rules.pdf",
   sizeBytes: 250_000,
   uploadedLabel: "10 Oct 2026, 1:20 pm IST",
-  url: `${URL_}/ashwamedh-documents/events/hackathon/0b9f5d4e-8c5a-4f6e-9a1b-2c3d4e5f6a7b.pdf`,
+  url: `${URL_}/ashwamedh-documents/events/zero-code/0b9f5d4e-8c5a-4f6e-9a1b-2c3d4e5f6a7b.pdf`,
   width: null,
   height: null,
   altText: null,
@@ -47,7 +47,7 @@ const PDF: MediaFileSummary = {
 async function panel(over: Record<string, unknown> = {}) {
   const { MediaPanel } = await import("@/components/admin/media-panel");
   const props = {
-    slug: "hackathon",
+    slug: "zero-code",
     kind: "image" as const,
     file: null,
     linked: null,
@@ -183,8 +183,8 @@ describe("editor shell — blocking and notices", () => {
     const { LIMITS } = await import("@/lib/cms/event-form");
     return html(
       <EventEditor
-        slug="hackathon"
-        publicHref="/events/hackathon"
+        slug="zero-code"
+        publicHref="/events/zero-code"
         values={values}
         version="2026-10-10T10:00:00+00:00"
         revisions={[]}
@@ -275,7 +275,7 @@ describe("guidelines link vs uploaded PDF (server validation)", () => {
   it("refuses a guidelines link while an uploaded PDF is attached", async () => {
     const { validateEventForm } = await import("@/lib/cms/event-form");
     const { eventInventory } = await import("@/data/events");
-    const identity = eventInventory.find((e) => e.slug === "hackathon")!;
+    const identity = eventInventory.find((e) => e.slug === "zero-code")!;
     const values = {
       description: "",
       rules: "",
