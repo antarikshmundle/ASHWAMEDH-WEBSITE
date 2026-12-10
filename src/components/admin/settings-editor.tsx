@@ -23,6 +23,7 @@ export interface SettingsLimits {
   href: number;
   links: number;
   reference: number;
+  teaser: number;
 }
 
 const SOURCE_KIND = [
@@ -45,6 +46,8 @@ export function SettingsEditor(props: {
   initialValues: Values;
   initialVersion: string;
   limits: SettingsLimits;
+  /** false while the database has no homepage_teaser_url column (migration not applied yet). */
+  teaserAvailable?: boolean;
 }) {
   const [state, formAction, pending] = useActionState(saveSettingsAction, {
     status: "idle",
@@ -250,6 +253,32 @@ export function SettingsEditor(props: {
           </Section>
         </div>
 
+        <div id="festival-dates">
+          <Section
+            title="Festival start and end"
+            description="Official times in Indian time (IST). The start drives the homepage countdown (begins in → live → concluded); the end is optional and must be later. Empty = no countdown."
+          >
+            <div className="grid gap-5 sm:grid-cols-2">
+              {(
+                [
+                  ["festivalStartsAt", "Festival starts (IST)"],
+                  ["festivalEndsAt", "Festival ends (IST)"],
+                ] as const
+              ).map(([name, label]) => (
+                <TextField
+                  key={name}
+                  id={fieldId(name)}
+                  name={name}
+                  type="datetime-local"
+                  label={label}
+                  defaultValue={values[name] ?? ""}
+                  error={err(name)}
+                />
+              ))}
+            </div>
+          </Section>
+        </div>
+
         <div id="cultural-night">
           <Section
             title="Cultural Night"
@@ -328,6 +357,32 @@ export function SettingsEditor(props: {
                 />
               ))}
             </div>
+          </Section>
+        </div>
+
+        <div id="teaser">
+          <Section
+            title="Homepage Teaser Video"
+            description="The official teaser on YouTube. It appears on the homepage below the hero; empty hides the section."
+          >
+            {props.teaserAvailable === false ? (
+              <p className="type-body-sm text-fg">
+                Not available yet: apply the homepage teaser migration to the database, then reload
+                this page.
+              </p>
+            ) : (
+              <TextField
+                id={fieldId("homepageTeaserUrl")}
+                name="homepageTeaserUrl"
+                label="YouTube video link"
+                type="url"
+                maxLength={props.limits.teaser}
+                placeholder="https://www.youtube.com/watch?v=…"
+                hint="Paste a youtube.com/watch, youtu.be or youtube.com/embed link. It is saved as a standard youtube.com/watch link. Clear the field to remove the video."
+                defaultValue={values.homepageTeaserUrl}
+                error={err("homepageTeaserUrl")}
+              />
+            )}
           </Section>
         </div>
 

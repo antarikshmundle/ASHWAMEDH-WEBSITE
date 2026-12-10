@@ -1,26 +1,38 @@
 "use server";
 
 import { requireAdmin } from "@/lib/admin/auth";
+import { reorderCollection, type CollectionOutcome } from "@/lib/cms/collections";
+import {
+  finalizeTeamPhotoUpload,
+  requestTeamPhotoUpload,
+  type FinalizedTeamPhoto,
+  type MediaResult,
+  type UploadTicket,
+} from "@/lib/cms/media-admin";
 import {
   createTeamMember,
   deleteTeamMember,
-  reorderCollection,
+  removeTeamPhoto,
   saveTeamMember,
-  type CollectionOutcome,
-} from "@/lib/cms/collections";
+  setTeamDirectoryVisible,
+} from "@/lib/cms/team-directory";
 
 /**
- * Team Server Actions (Phase 10.6): names and roles only — no photos, no personal contact details.
- * Each re-checks the admin session; the service validates everything again.
+ * Leadership & Team Directory Server Actions: profiles (Higher Authorities and Ashwamedh Team),
+ * their authorized photos, the order and the directory's visibility. No personal contact details.
+ * Each re-checks the admin session; the services validate everything again.
  */
 
-export type { CollectionOutcome };
+export type { CollectionOutcome, FinalizedTeamPhoto, MediaResult, UploadTicket };
 
 const text = (value: unknown) => (typeof value === "string" ? value : "");
 const member = (input: Record<string, unknown> | undefined) => ({
+  profileType: text(input?.profileType),
+  authorityTier: text(input?.authorityTier),
   name: text(input?.name),
   role: text(input?.role),
   groupLabel: text(input?.groupLabel),
+  description: text(input?.description),
   status: text(input?.status),
   sourceKind: text(input?.sourceKind),
   sourceReference: text(input?.sourceReference),
@@ -54,4 +66,58 @@ export async function deleteTeamMemberAction(
 export async function reorderTeamAction(order: unknown): Promise<CollectionOutcome> {
   await requireAdmin();
   return reorderCollection("team", Array.isArray(order) ? order.map(text) : []);
+}
+
+export async function setTeamDirectoryVisibleAction(
+  visible: unknown,
+  version: unknown,
+): Promise<CollectionOutcome> {
+  await requireAdmin();
+  if (typeof visible !== "boolean")
+    return { ok: false, reason: "invalid", error: "This request is not valid." };
+  return setTeamDirectoryVisible(visible, text(version));
+}
+
+export async function removeTeamPhotoAction(
+  id: string,
+  version: string,
+): Promise<CollectionOutcome> {
+  await requireAdmin();
+  return removeTeamPhoto(text(id), text(version));
+}
+
+export async function requestTeamPhotoUploadAction(input: {
+  memberId: unknown;
+  version: unknown;
+  authorization: unknown;
+  filename: unknown;
+  type: unknown;
+  size: unknown;
+}): Promise<MediaResult<UploadTicket>> {
+  await requireAdmin();
+  return requestTeamPhotoUpload({
+    memberId: text(input?.memberId),
+    version: text(input?.version),
+    authorization: text(input?.authorization),
+    filename: text(input?.filename),
+    type: text(input?.type),
+    size: typeof input?.size === "number" ? input.size : Number.NaN,
+  });
+}
+
+export async function finalizeTeamPhotoUploadAction(input: {
+  memberId: unknown;
+  version: unknown;
+  ticketId: unknown;
+  authorization: unknown;
+  altText: unknown;
+}): Promise<MediaResult<FinalizedTeamPhoto>> {
+  await requireAdmin();
+  return finalizeTeamPhotoUpload({
+    memberId: text(input?.memberId),
+    version: text(input?.version),
+    ticketId: text(input?.ticketId),
+    authorization: text(input?.authorization),
+    altText: text(input?.altText),
+  });
 }

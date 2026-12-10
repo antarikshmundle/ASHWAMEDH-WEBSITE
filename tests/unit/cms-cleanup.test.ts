@@ -112,10 +112,10 @@ describe("planCleanup", () => {
     expect(plan.kept.inGrace).toBe(2);
   });
 
-  it("touches nothing outside events/ and gallery/ or in other buckets", () => {
+  it("touches nothing outside events/, gallery/ and generated logos/<uuid> / team/<uuid> names, or in other buckets", () => {
     const plan = planCleanup(
       input({
-        files: [file(1, { path: `team/${U(1)}.png` })],
+        files: [file(1, { path: `team/sub/${U(1)}.png` })],
         objects: [
           { bucket: "ashwamedh-images", path: "logos/x.png", writtenAt: ago(90 * H) },
           { bucket: "other-bucket", path: "events/x/y.png", writtenAt: ago(90 * H) },
@@ -236,7 +236,7 @@ describe("applyCleanup", () => {
         ? { data: null, error: { message: "violates foreign key constraint", code: "23503" } }
         : { data: [], error: null };
     let report = await applyCleanup(fakeClient(), plan({ files: [file(1)] }));
-    expect(report.skipped[0]).toMatch(/in use by an event again/);
+    expect(report.skipped[0]).toMatch(/in use again/);
     expect(removed).toEqual([]);
 
     respond = (call) =>

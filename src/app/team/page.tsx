@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { UsersRound } from "lucide-react";
 import { ComingSoonPanel } from "@/components/sections/coming-soon-panel";
 import { PageHeader } from "@/components/sections/page-header";
-import { TeamList } from "@/components/sections/team-list";
-import { loadPublishedTeam } from "@/lib/cms/collections";
+import { TeamDirectory } from "@/components/sections/team-directory";
+import { loadTeamDirectory } from "@/lib/cms/team-directory";
 import { placeholders } from "@/lib/display";
 
 export const metadata: Metadata = {
@@ -12,17 +12,20 @@ export const metadata: Metadata = {
 };
 
 /**
- * Organising committee (OD-09): Coming Soon until announced (Phase 10.6: CMS, published members
- * only). No placeholder people, no photos.
+ * Leadership & Team Directory (OD-09 Team page): Higher Authorities, then the Ashwamedh Team —
+ * published (enabled) profiles only. Coming Soon while the admin has hidden the directory or
+ * nothing is published. No placeholder people. Loading: loading.tsx; errors: app/error.tsx.
  */
 export default async function TeamPage() {
-  const groups = await loadPublishedTeam();
+  const directory = await loadTeamDirectory();
+  const hasProfiles =
+    directory !== null && (directory.authorities.length > 0 || directory.teamGroups.length > 0);
   return (
     <>
       <PageHeader title="Team" />
-      <div className="container-site max-w-4xl pb-16 lg:pb-24">
-        {groups.length > 0 ? (
-          <TeamList groups={groups} />
+      <div className="container-site max-w-5xl pb-16 lg:pb-24">
+        {hasProfiles ? (
+          <TeamDirectory directory={directory} />
         ) : (
           <ComingSoonPanel
             icon={<UsersRound aria-hidden strokeWidth={1.5} className="size-5 text-fg-muted" />}

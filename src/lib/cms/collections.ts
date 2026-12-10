@@ -2,22 +2,18 @@ import "server-only";
 import { cache } from "react";
 import { requireAdmin } from "@/lib/admin/auth";
 import { publicFileUrl } from "./client";
-import {
-  validateGalleryItem,
-  validateTeamMember,
-  type GalleryValues,
-  type TeamValues,
-} from "./collection-form";
+import { validateGalleryItem, type GalleryValues } from "./collection-form";
 import { contentSourceMode } from "./config";
 import { expireCollection } from "./revalidate";
-import { BUCKETS, CMS_TABLES, GALLERY_TAG, TEAM_TAG } from "./schema";
+import { BUCKETS, CMS_TABLES, GALLERY_TAG } from "./schema";
 import { cmsAdminClient, cmsPublicReadClient } from "./server";
 
 /**
- * Gallery and Team (Phase 10.6). Public loaders return PUBLISHED items only, ordered, through the
- * data cache (cms:gallery / cms:team). Repository mode, or before the migration (missing table):
- * nothing — the pages keep their Coming Soon state. Admin functions check the session, validate
- * on the server and use the row's updated_at as its version.
+ * Gallery (Phase 10.6), and the reorder shared with the team directory. The public loader returns
+ * PUBLISHED items only, ordered, through the data cache (cms:gallery). Repository mode, or before
+ * the migration (missing table): nothing — the page keeps its Coming Soon state. Admin functions
+ * check the session, validate on the server and use the row's updated_at as its version. The team
+ * directory (Higher Authorities and Ashwamedh Team) lives in team-directory.ts.
  */
 
 const GALLERY_PATH =
@@ -29,10 +25,6 @@ export interface PublicGalleryItem {
   caption: string;
   src: string;
   alt: string;
-}
-export interface PublicTeamGroup {
-  label: string;
-  members: { id: string; name: string; role: string }[];
 }
 
 type FileCols = { bucket: string; path: string; alt_text: string | null };
@@ -46,18 +38,6 @@ type GalleryRow = {
   source_date: string;
   updated_at: string;
   file: FileCols | null;
-};
-type TeamRow = {
-  id: string;
-  name: string;
-  role: string;
-  group_label: string;
-  status: string;
-  sort_order: number;
-  source_kind: string;
-  source_reference: string;
-  source_date: string;
-  updated_at: string;
 };
 const GALLERY_SELECT =
   "id, caption, status, sort_order, source_kind, source_reference, source_date, updated_at, file:cms_files!gallery_items_file_id_fkey(bucket, path, alt_text)";
@@ -87,33 +67,9 @@ export const loadPublishedGallery = cache(async (): Promise<PublicGalleryItem[]>
   });
 });
 
-export const loadPublishedTeam = cache(async (): Promise<PublicTeamGroup[]> => {
-  if (contentSourceMode() === "repository") return [];
-  const { client } = cmsPublicReadClient([TEAM_TAG]);
-  const { data, error } = await client
-    .from(CMS_TABLES.team)
-    .select("id, name, role, group_label")
-    .eq("status", "published")
-    .order("sort_order")
-    .order("created_at");
-  if (error) {
-    if (missingTable(error.code)) return [];
-    throw new Error(`Reading the team failed: ${error.message}`);
-  }
-  // Groups in the order of their first member.
-  const groups = new Map<string, PublicTeamGroup>();
-  for (const m of data as Pick<TeamRow, "id" | "name" | "role" | "group_label">[]) {
-    const group = groups.get(m.group_label) ?? { label: m.group_label, members: [] };
-    group.members.push({ id: m.id, name: m.name, role: m.role });
-    groups.set(m.group_label, group);
-  }
-  return [...groups.values()];
-});
-
 /* ---------- admin ---------- */
 
 export type AdminGalleryItem = GalleryRow & { url: string | null };
-export type AdminTeamMember = TeamRow;
 export type CollectionOutcome =
   | { ok: true }
   | {
@@ -144,21 +100,6 @@ export async function listGalleryForAdmin(): Promise<AdminGalleryItem[] | null> 
     ...row,
     url: galleryFileUrl(credentials.url, row.file),
   }));
-}
-
-export async function listTeamForAdmin(): Promise<AdminTeamMember[] | null> {
-  await requireAdmin();
-  const { client } = cmsAdminClient();
-  const { data, error } = await client
-    .from(CMS_TABLES.team)
-    .select("*")
-    .order("sort_order")
-    .order("created_at");
-  if (error) {
-    if (missingTable(error.code)) return null;
-    throw new Error(`Loading the team failed: ${error.message}`);
-  }
-  return data as TeamRow[];
 }
 
 /** Caption, alt text, status and source of one gallery item (version-checked). */
@@ -210,72 +151,6 @@ export async function deleteGalleryItem(id: string, version: string): Promise<Co
       /cms_version_conflict|cms_unknown_item/.test(error.message) ? "conflict" : "failed",
     );
   await expireCollection("gallery");
-  return { ok: true };
-}
-
-export async function createTeamMember(values: TeamValues): Promise<CollectionOutcome> {
-  await requireAdmin();
-  const checked = validateTeamMember(values);
-  if (!checked.ok)
-    return {
-      ok: false,
-      reason: "invalid",
-      error: "Please fix the marked fields.",
-      errors: checked.errors,
-    };
-  const { client } = cmsAdminClient();
-  const last = await client
-    .from(CMS_TABLES.team)
-    .select("sort_order")
-    .order("sort_order", { ascending: false })
-    .limit(1);
-  if (last.error) return fail("failed");
-  const sort_order = ((last.data as { sort_order: number }[])[0]?.sort_order ?? -1) + 1;
-  const { error } = await client.from(CMS_TABLES.team).insert({ ...checked.payload, sort_order });
-  if (error) return fail("failed");
-  await expireCollection("team");
-  return { ok: true };
-}
-
-export async function saveTeamMember(
-  id: string,
-  version: string,
-  values: TeamValues,
-): Promise<CollectionOutcome> {
-  await requireAdmin();
-  const checked = validateTeamMember(values);
-  if (!checked.ok)
-    return {
-      ok: false,
-      reason: "invalid",
-      error: "Please fix the marked fields.",
-      errors: checked.errors,
-    };
-  const { client } = cmsAdminClient();
-  const { data, error } = await client
-    .from(CMS_TABLES.team)
-    .update(checked.payload)
-    .eq("id", id)
-    .eq("updated_at", version)
-    .select("id");
-  if (error) return fail("failed");
-  if (!data?.length) return fail("conflict");
-  await expireCollection("team");
-  return { ok: true };
-}
-
-export async function deleteTeamMember(id: string, version: string): Promise<CollectionOutcome> {
-  await requireAdmin();
-  const { client } = cmsAdminClient();
-  const { data, error } = await client
-    .from(CMS_TABLES.team)
-    .delete()
-    .eq("id", id)
-    .eq("updated_at", version)
-    .select("id");
-  if (error) return fail("failed");
-  if (!data?.length) return fail("conflict");
-  await expireCollection("team");
   return { ok: true };
 }
 

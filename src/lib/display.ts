@@ -22,9 +22,22 @@ export const placeholders = {
   eligibility: "Eligibility details coming soon.",
   venue: "Venue will be announced.",
   coordinator: "Coordinator details will be announced.",
-  venueMap: "Venue details coming soon.",
   gallery: "Gallery coming soon.",
   team: "Organising committee will be announced.",
+  festivalEmergency: "Festival emergency contacts will be announced.",
+  emergencyHidden: "Emergency contacts will be published here.",
+  leaderboard: "The leaderboard will be published once official results are announced.",
+  leaderboardEmpty: "No results have been published yet.",
+  certificatesUnavailable: "Certificate verification is not available yet.",
+  feedbackClosed:
+    "Online feedback is not open right now. For questions or problems, please use the Help Desk.",
+  lostFoundClosed:
+    "Online Lost & Found reports and claims are not open right now. Please use the official contacts on the Contact page.",
+  lostFoundEmpty: "No items are listed right now.",
+  helpDeskClosed:
+    "Online help requests are not open yet. Please use the official contacts on the Contact page.",
+  privacy:
+    "The privacy notice is being finalised. No form on this website collects personal information until it is published.",
 } as const;
 
 /** A short factual value, or "TBA". */

@@ -224,7 +224,27 @@ describe("editor shell — blocking and notices", () => {
     expect(await shell({ guidelines: PDF })).toContain(
       "An uploaded guidelines PDF is attached (see “Event files” below). Remove it there",
     );
-    expect(await shell({})).toContain("or upload the PDF under “Event files” below");
+    expect(await shell({})).toContain(
+      "Use only when the official PDF is hosted elsewhere (an https:// link or a /docs/… path). Leave empty if you upload the PDF under “Event files”.",
+    );
+  });
+
+  it("makes uploading the guidelines PDF the primary option, with the link as an optional fallback", async () => {
+    const markup = await shell({});
+    const recommended = markup.indexOf("Upload the official Guidelines PDF (recommended)");
+    const anchor = markup.indexOf('<a href="#files-title"');
+    const field = markup.indexOf(">External guidelines PDF link (optional)</label>");
+    expect(recommended).toBeGreaterThan(-1);
+    // Instruction, then the in-page link (a plain anchor, not a button), then the optional field.
+    expect(recommended).toBeLessThan(anchor);
+    expect(anchor).toBeLessThan(field);
+    expect(markup).toMatch(/<a href="#files-title"[^>]*>Go to Event files to upload PDF<\/a>/);
+    expect(markup).not.toContain(">Guidelines PDF link</label>");
+    expect(markup).not.toContain("are managed under “Event files” below");
+    // The link target exists, after the form's Save bar.
+    expect(markup).toContain('<h2 id="files-title"');
+    expect(markup.indexOf("Save changes")).toBeLessThan(markup.indexOf('id="files-title"'));
+    expect(markup).toContain("Upload the event image and the official Guidelines PDF here.");
   });
 
   it("warns clearly when a restored version referred to missing files (D5)", async () => {

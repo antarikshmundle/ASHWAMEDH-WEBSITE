@@ -12,7 +12,27 @@ export const CMS_TABLES = {
   settings: "festival_settings",
   gallery: "gallery_items",
   team: "team_members",
+  teamDirectory: "team_directory_settings",
+  emergencyContacts: "emergency_contacts",
+  emergencySettings: "emergency_settings",
+  leaderboardSettings: "leaderboard_settings",
+  leaderboardEntrants: "leaderboard_entrants",
+  leaderboardResults: "leaderboard_results",
+  helpDeskSettings: "help_desk_settings",
+  helpRequests: "help_requests",
+  feedbackSettings: "feedback_settings",
+  feedbackEntries: "feedback_entries",
+  certificateSettings: "certificate_settings",
+  certificates: "certificates",
+  lostFoundSettings: "lost_found_settings",
+  lostFoundItems: "lost_found_items",
+  lostFoundClaims: "lost_found_claims",
+  lostFoundHistory: "lost_found_history",
+  sponsorCategories: "sponsor_categories",
+  sponsors: "sponsors",
   settingsRevisions: "festival_settings_revisions",
+  /** Phase 0: fixed-window rate-limit counters (only through the cms_*rate_limit* functions). */
+  rateLimits: "cms_rate_limits",
 } as const;
 
 export const BUCKETS = {
@@ -45,6 +65,14 @@ export interface EventContentRow {
   registration_status: RegistrationStatus;
   registration_url: string | null;
   registration_deadline: string | null;
+  /**
+   * Structured start / end (Phase 0, timestamptz). Absent (undefined) before the timestamp
+   * migration and in revisions saved before it — cms_restore_event then keeps the current value.
+   * The public site shows the free-text event_date / event_time as the official wording; these
+   * only drive the event countdown (Feature 3).
+   */
+  starts_at?: string | null;
+  ends_at?: string | null;
   source_kind: ContentSource["kind"] | null;
   source_reference: string | null;
   source_date: string | null;
@@ -80,9 +108,9 @@ export type TicketStatus = "issued" | "processing" | "finalized" | "failed";
 /** cms_upload_tickets — one signed direct upload (Phase 10.4, D1). */
 export interface UploadTicketRow {
   id: string;
-  /** NULL for gallery tickets (Phase 10.6). */
+  /** NULL for gallery tickets (Phase 10.6), sponsor logos and team photos. */
   event_slug: string | null;
-  kind: "image" | "guidelines" | "gallery";
+  kind: "image" | "guidelines" | "gallery" | "sponsor-logo" | "team-photo";
   object_path: string;
   original_name: string;
   declared_type: string;
@@ -119,6 +147,27 @@ export const EVENTS_TAG = "cms:events";
 export const eventTag = (slug: string) => `cms:event:${slug}`;
 /** Festival settings (Phase 10.5): contact, social links, Cultural Night dates, schedule, taglines. */
 export const SETTINGS_TAG = "cms:settings";
-/** Gallery and Team (Phase 10.6). */
+/** Gallery and Team (Phase 10.6). The team tag also covers the directory's visibility and photos. */
 export const GALLERY_TAG = "cms:gallery";
 export const TEAM_TAG = "cms:team";
+/** Sponsors & Partners (homepage section): categories, sponsors and their logos. */
+export const SPONSORS_TAG = "cms:sponsors";
+/** Emergency Contacts (/emergency): contacts and the section's visibility. */
+export const EMERGENCY_TAG = "cms:emergency";
+/** Leaderboard (/leaderboard and its footer link): entrants, results and the page's visibility. */
+export const LEADERBOARD_TAG = "cms:leaderboard";
+
+/** Help Desk (/help-desk): ONLY the "accepting requests" switch. Requests themselves are never cached. */
+export const HELP_DESK_TAG = "cms:help-desk";
+
+/** Feedback (/feedback): the "accepting feedback" switch and PUBLISHED entries only. */
+export const FEEDBACK_TAG = "cms:feedback";
+
+/** Certificates: ONLY the verification switch (footer link, page state). Records are never cached. */
+export const CERTIFICATES_TAG = "cms:certificates";
+
+/**
+ * Lost & Found (/lost-found): the "accepting submissions" switch and the APPROVED items' public
+ * columns only. Reports, contact details and claims are never cached.
+ */
+export const LOST_FOUND_TAG = "cms:lost-found";

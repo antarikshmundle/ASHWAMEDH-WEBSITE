@@ -1,7 +1,10 @@
+import { clientIpKey } from "@/lib/security/client-ip";
+
 /**
  * Failed sign-in throttle (Phase 10.1). In memory, so it is per server instance and resets on
- * restart — a brake on password guessing, not a guarantee. A shared store replaces it once the
- * CMS database exists (docs/architecture/admin-cms.md).
+ * restart — a brake on password guessing, not a guarantee. Since Phase 0 the database counters
+ * are added on top (src/lib/admin/login-limiter.ts); this throttle always keeps running, so it is
+ * also the fallback when the database is unavailable.
  *
  * - 5 failures from one client within 15 minutes lock that client for 15 minutes.
  * - 50 failures from all clients within 15 minutes lock sign-in globally (spoofed IPs).
@@ -54,8 +57,11 @@ export function resetLoginThrottle(): void {
   buckets.clear();
 }
 
-/** Best-effort client key from proxy headers (the platform's own header first). */
+/**
+ * Client key: the canonical client address, or "unknown" (Phase 0). Production trusts only
+ * Cloudflare's `cf-connecting-ip`; `x-real-ip` (client-controlled behind Cloudflare) is never read;
+ * `x-forwarded-for` only outside production. See src/lib/security/client-ip.ts.
+ */
 export function clientKey(headers: Headers): string {
-  const forwarded = headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  return headers.get("x-real-ip")?.trim() || forwarded || "unknown";
+  return clientIpKey(headers);
 }

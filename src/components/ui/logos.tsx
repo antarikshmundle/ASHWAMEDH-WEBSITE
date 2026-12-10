@@ -43,6 +43,26 @@ export function AshwamedhLogo({
   );
 }
 
+/**
+ * Homepage hero only: the full native file (406 × 197), sized by the caller's CSS per screen
+ * resolution so the rendered width × DPR never exceeds 406 px (the DS-06 rule itself — e.g. up to
+ * ≈ 338 CSS px at 1×, 203 at 2×). The browser only ever scales it down; nothing is upscaled.
+ */
+export function AshwamedhLogoNative({ alt, className }: { alt: string; className: string }) {
+  return (
+    <Image
+      src={ASHWAMEDH.src}
+      width={ASHWAMEDH.width}
+      height={ASHWAMEDH.height}
+      alt={alt}
+      unoptimized
+      loading="eager"
+      fetchPriority="high"
+      className={className}
+    />
+  );
+}
+
 /** PCE logo — always on the light plate (DS-04); the artwork itself is untouched. */
 export function PceLogo({
   height,

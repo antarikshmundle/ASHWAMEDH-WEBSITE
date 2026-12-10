@@ -39,7 +39,7 @@ describe("public media cache headers", () => {
   });
 
   it("the optimizer keeps optimized copies for max(minimumCacheTTL, origin max-age) = one day", async () => {
-    const { getMaxAge } = await import("next/dist/server/image-optimizer");
+    const { getMaxAge } = await import("next/dist/server/image-optimizer/get-max-age");
     const { default: config } = await import("../../next.config");
     const minimumCacheTTL = config.images?.minimumCacheTTL ?? 14_400; // Next.js default: 4 hours
     expect(minimumCacheTTL).toBe(14_400);

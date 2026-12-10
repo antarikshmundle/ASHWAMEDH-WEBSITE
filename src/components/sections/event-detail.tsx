@@ -10,6 +10,7 @@ import {
   Users,
 } from "lucide-react";
 import type { ReactNode } from "react";
+import { Countdown } from "@/components/ui/countdown";
 import { EventImage } from "@/components/ui/event-image";
 import { DisabledCta, PrimaryLink, SecondaryLink } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
@@ -115,6 +116,13 @@ export function EventDetail({ event }: { event: EventRecord }) {
                   value={fact(event.teamSize)}
                 />
               </div>
+
+              {/* Feature 3: only with an official structured start (admin, IST). */}
+              {event.startsAt && (
+                <div className="mt-8 border-t border-line pt-6">
+                  <Countdown variant="event" startsAt={event.startsAt} endsAt={event.endsAt} />
+                </div>
+              )}
 
               <div className="mt-8 flex flex-wrap gap-4">
                 <div className="hidden min-w-64 lg:block">{primaryCta}</div>

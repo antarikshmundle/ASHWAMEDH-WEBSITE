@@ -114,6 +114,8 @@ export function RowControls({
   disabled,
   onMove,
   onDelete,
+  fixedAbove = false,
+  fixedBelow = false,
 }: {
   label: string;
   index: number;
@@ -121,12 +123,15 @@ export function RowControls({
   disabled: boolean;
   onMove: (by: -1 | 1) => void;
   onDelete: () => void;
+  /** The neighbour above / below belongs to a fixed rank (e.g. another authority tier). */
+  fixedAbove?: boolean;
+  fixedBelow?: boolean;
 }) {
   return (
     <div className="flex flex-wrap gap-2">
       <button
         type="button"
-        disabled={disabled || index === 0}
+        disabled={disabled || index === 0 || fixedAbove}
         onClick={() => onMove(-1)}
         className={secondaryButton}
       >
@@ -134,7 +139,7 @@ export function RowControls({
       </button>
       <button
         type="button"
-        disabled={disabled || index === count - 1}
+        disabled={disabled || index === count - 1 || fixedBelow}
         onClick={() => onMove(1)}
         className={secondaryButton}
       >

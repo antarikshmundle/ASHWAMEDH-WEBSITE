@@ -231,6 +231,77 @@ describe("saveEventAction — uploaded guidelines PDF (Phase 10.4.5)", () => {
   });
 });
 
+describe("restoreRevisionAction — Phase 0 timestamps", () => {
+  const revisionContent = (extra: Record<string, unknown> = {}) => {
+    // A revision written before the timestamp migration has no starts_at / ends_at keys at all.
+    const base: Record<string, unknown> = { ...identityToSeedRows(identity, undefined).event };
+    delete base.starts_at;
+    delete base.ends_at;
+    return {
+      ...base,
+      venue: "Old Hall",
+      source_kind: "owner-confirmed",
+      source_reference: "Earlier entry",
+      source_date: "2026-10-01",
+      ...extra,
+    };
+  };
+  const withCurrentTimes = () => {
+    storedRow = {
+      ...emptyRow(),
+      venue: "Now",
+      source_kind: "owner-confirmed",
+      source_reference: "Now",
+      source_date: "2026-10-05",
+      starts_at: "2027-02-10T04:00:00+00:00",
+      ends_at: "2027-02-10T11:30:00+00:00",
+    };
+  };
+
+  it("a revision without timestamp keys keeps (and shows) the current timestamps", async () => {
+    withCurrentTimes();
+    revisionRow = { content: revisionContent(), coordinators: [] };
+    const { restoreRevisionAction } = await import("@/app/admin/events/actions");
+    const state = await restoreRevisionAction("hackathon", idle, form({ revisionId: REVISION_ID }));
+    expect(state).toMatchObject({
+      status: "restored",
+      values: { venue: "Old Hall", startsAt: "2027-02-10T09:30", endsAt: "2027-02-10T17:00" },
+    });
+  });
+
+  it("a revision with timestamp keys shows its own values (null = empty)", async () => {
+    withCurrentTimes();
+    revisionRow = {
+      content: revisionContent({ starts_at: "2027-03-01T04:30:00+00:00", ends_at: null }),
+      coordinators: [],
+    };
+    const { restoreRevisionAction } = await import("@/app/admin/events/actions");
+    const state = await restoreRevisionAction("hackathon", idle, form({ revisionId: REVISION_ID }));
+    expect(state).toMatchObject({
+      status: "restored",
+      values: { startsAt: "2027-03-01T10:00", endsAt: "" },
+    });
+  });
+
+  it("refuses an old source-less revision while the kept timestamps need a source", async () => {
+    withCurrentTimes();
+    revisionRow = {
+      content: revisionContent({
+        venue: null,
+        source_kind: null,
+        source_reference: null,
+        source_date: null,
+      }),
+      coordinators: [],
+    };
+    const { restoreRevisionAction } = await import("@/app/admin/events/actions");
+    const state = await restoreRevisionAction("hackathon", idle, form({ revisionId: REVISION_ID }));
+    expect(state.status).toBe("invalid");
+    expect(Object.keys(state.errors ?? {})).toContain("sourceKind");
+    expect(rpc).not.toHaveBeenCalled();
+  });
+});
+
 describe("restoreRevisionAction", () => {
   it("validates the stored version, then restores it with its media links (D5)", async () => {
     revisionRow = {

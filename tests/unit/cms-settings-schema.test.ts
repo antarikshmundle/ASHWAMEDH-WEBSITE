@@ -160,6 +160,43 @@ describe("cms_save_settings", () => {
     expect(await revisions()).toBe(count);
   });
 
+  it("stores only a canonical YouTube teaser link, with the source; a missing key keeps it", async () => {
+    const VIDEO = "https://www.youtube.com/watch?v=dQw4w9WgXcQ";
+    // Needs the official source, like every other setting.
+    expect(
+      await fails(`update public.festival_settings set homepage_teaser_url = '${VIDEO}'`),
+    ).toMatch(/festival_settings_content_needs_source/);
+    for (const bad of [
+      "https://youtu.be/dQw4w9WgXcQ",
+      "https://www.youtube.com/embed/dQw4w9WgXcQ",
+      "https://evil.example/watch?v=dQw4w9WgXcQ",
+      `${VIDEO}&autoplay=1`,
+      "https://www.youtube.com/watch?v=short",
+    ])
+      expect(
+        await fails(
+          `update public.festival_settings set source_kind='owner-confirmed', source_reference='x', source_date='2026-10-11', homepage_teaser_url = '${bad}'`,
+        ),
+        bad,
+      ).toMatch(/festival_settings_homepage_teaser_url_check/);
+
+    await save({ ...SOURCE, homepage_teaser_url: VIDEO });
+    expect((await row()).homepage_teaser_url).toBe(VIDEO);
+    // An older app version sends no teaser key: the stored teaser is kept.
+    await save({ ...SOURCE, contact_email: "fest@pce.edu.in" });
+    expect(await row()).toMatchObject({
+      homepage_teaser_url: VIDEO,
+      contact_email: "fest@pce.edu.in",
+    });
+    const { rows } = await db.query<{ content: Record<string, unknown> }>(
+      "select content from public.festival_settings_revisions order by saved_at desc limit 1",
+    );
+    expect(rows[0]!.content.homepage_teaser_url).toBe(VIDEO); // part of the version history
+    // An explicit NULL clears it (then the source can go too).
+    await save({ homepage_teaser_url: null });
+    expect((await row()).homepage_teaser_url).toBeNull();
+  });
+
   it("is reachable by the service role only; tables are private", async () => {
     for (const role of ["anon", "authenticated"]) {
       for (const fn of [

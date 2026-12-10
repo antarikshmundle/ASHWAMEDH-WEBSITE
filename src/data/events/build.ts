@@ -6,6 +6,7 @@ import type {
   EventRecord,
 } from "@/types/festival";
 import { contactHref } from "@/lib/contact";
+import { countdownWindow } from "@/lib/countdown";
 import { pdfHref, registrationHref } from "@/lib/safe-url";
 
 const SOURCE_KINDS: readonly ContentSource["kind"][] = [
@@ -103,6 +104,7 @@ export function buildEvent(identity: EventIdentity, details?: EventDetailsInput)
   }
 
   const image = text(d.image);
+  const { startsAt, endsAt } = eventWindow(slug, d.startsAt, d.endsAt);
   return {
     slug: identity.slug,
     name: identity.name,
@@ -124,5 +126,29 @@ export function buildEvent(identity: EventIdentity, details?: EventDetailsInput)
     registrationLink,
     registrationDeadline: text(d.registrationDeadline),
     status,
+    startsAt,
+    endsAt,
+  };
+}
+
+/**
+ * The event's countdown window as canonical ISO. The admin and the database already refuse bad
+ * ranges, so an unusable value here means corrupted data: it is dropped with a warning (no
+ * countdown) instead of failing the whole build — the free-text date and time still show.
+ */
+function eventWindow(
+  slug: string,
+  startsAt: string | undefined,
+  endsAt: string | undefined,
+): { startsAt: string | null; endsAt: string | null } {
+  if (startsAt === undefined && endsAt === undefined) return { startsAt: null, endsAt: null };
+  const window = countdownWindow(startsAt, endsAt);
+  if (!window) {
+    console.warn(`[events] "${slug}": ignoring an unusable start / end time (no countdown).`);
+    return { startsAt: null, endsAt: null };
+  }
+  return {
+    startsAt: new Date(window.start).toISOString(),
+    endsAt: window.end === null ? null : new Date(window.end).toISOString(),
   };
 }

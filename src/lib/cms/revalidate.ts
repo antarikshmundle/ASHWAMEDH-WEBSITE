@@ -2,7 +2,20 @@ import "server-only";
 import { updateTag } from "next/cache";
 import { eventInventory } from "@/data/events";
 import { requireAdmin } from "@/lib/admin/auth";
-import { EVENTS_TAG, GALLERY_TAG, SETTINGS_TAG, TEAM_TAG, eventTag } from "./schema";
+import {
+  EMERGENCY_TAG,
+  EVENTS_TAG,
+  GALLERY_TAG,
+  LEADERBOARD_TAG,
+  HELP_DESK_TAG,
+  FEEDBACK_TAG,
+  CERTIFICATES_TAG,
+  LOST_FOUND_TAG,
+  SETTINGS_TAG,
+  SPONSORS_TAG,
+  TEAM_TAG,
+  eventTag,
+} from "./schema";
 
 /**
  * Targeted refresh after an admin saves event content (Phase 10.2). Call it from the Server
@@ -33,4 +46,46 @@ export async function expireFestivalSettings(): Promise<void> {
 export async function expireCollection(collection: "gallery" | "team"): Promise<void> {
   await requireAdmin();
   updateTag(collection === "gallery" ? GALLERY_TAG : TEAM_TAG);
+}
+
+/** Refresh after any sponsor or sponsor-category change: the homepage Sponsors section. */
+export async function expireSponsors(): Promise<void> {
+  await requireAdmin();
+  updateTag(SPONSORS_TAG);
+}
+
+/** Refresh after any emergency contact or visibility change: the /emergency page. */
+export async function expireEmergency(): Promise<void> {
+  await requireAdmin();
+  updateTag(EMERGENCY_TAG);
+}
+
+/** Refresh after any leaderboard change: /leaderboard and the footer link. */
+export async function expireLeaderboard(): Promise<void> {
+  await requireAdmin();
+  updateTag(LEADERBOARD_TAG);
+}
+
+/** Refresh after the Help Desk switch changes: /help-desk shows or hides its form. */
+export async function expireHelpDesk(): Promise<void> {
+  await requireAdmin();
+  updateTag(HELP_DESK_TAG);
+}
+
+/** Refresh after the Feedback switch or any publication change: /feedback. */
+export async function expireFeedback(): Promise<void> {
+  await requireAdmin();
+  updateTag(FEEDBACK_TAG);
+}
+
+/** Refresh after the certificate verification switch changes: /verify-certificate and the footer link. */
+export async function expireCertificates(): Promise<void> {
+  await requireAdmin();
+  updateTag(CERTIFICATES_TAG);
+}
+
+/** Refresh after any Lost & Found change (switch, moderation, public text, status): /lost-found. */
+export async function expireLostFound(): Promise<void> {
+  await requireAdmin();
+  updateTag(LOST_FOUND_TAG);
 }

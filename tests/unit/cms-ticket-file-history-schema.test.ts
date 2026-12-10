@@ -107,6 +107,16 @@ describe("ticket file id is history, not a foreign key", () => {
         name: "gallery_items_file_id_fkey",
         def: "FOREIGN KEY (file_id) REFERENCES cms_files(id) ON DELETE RESTRICT",
       },
+      {
+        tbl: "sponsors",
+        name: "sponsors_logo_file_id_fkey",
+        def: "FOREIGN KEY (logo_file_id) REFERENCES cms_files(id) ON DELETE RESTRICT",
+      },
+      {
+        tbl: "team_members",
+        name: "team_members_photo_file_id_fkey",
+        def: "FOREIGN KEY (photo_file_id) REFERENCES cms_files(id) ON DELETE RESTRICT",
+      },
     ]);
     expect(
       (

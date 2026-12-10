@@ -1,11 +1,14 @@
 import { contactHref } from "@/lib/contact";
+import { normalizeInstant } from "@/lib/countdown";
 import {
   repositorySettings,
   type FestivalSettings,
   type ScheduleKey,
 } from "@/lib/festival-settings";
+import { YOUTUBE_URL_MAX, parseYouTubeUrl } from "@/lib/youtube";
 import type { ContentSource, Vertical } from "@/types/festival";
-import { isPastOrToday, type FieldErrors } from "./event-form";
+import { isoToIstLocal } from "@/lib/format-ist";
+import { isPastOrToday, validateIstRange, type FieldErrors } from "./event-form";
 
 /**
  * Festival settings (Phase 10.5): the festival_settings row ⇄ domain ⇄ admin form. Pure — no I/O.
@@ -35,6 +38,7 @@ export const SETTINGS_LIMITS = {
   href: 300,
   links: 8,
   reference: 200,
+  teaser: YOUTUBE_URL_MAX,
 } as const;
 const col = (key: string) => key.replace(/-/g, "_");
 
@@ -47,6 +51,11 @@ export interface FestivalSettingsRow {
   cultural_night_day1_date: string | null;
   cultural_night_day2_date: string | null;
   [column: `schedule_${string}_${"time" | "venue"}` | `tagline_${string}`]: string | null;
+  /** Canonical YouTube watch URL. Absent (undefined) until the teaser migration is applied. */
+  homepage_teaser_url?: string | null;
+  /** Festival start / end (Phase 0, timestamptz). Absent until the timestamp migration is applied. */
+  festival_starts_at?: string | null;
+  festival_ends_at?: string | null;
   source_kind: ContentSource["kind"] | null;
   source_reference: string | null;
   source_date: string | null;
@@ -72,6 +81,11 @@ export function rowToSettings(row: FestivalSettingsRow | null): FestivalSettings
     taglines: Object.fromEntries(
       TAGLINE_KEYS.map((k) => [k, row[`tagline_${col(k)}`] ?? null]),
     ) as FestivalSettings["taglines"],
+    // Never passes on anything but a valid YouTube video link.
+    homepageTeaserUrl: parseYouTubeUrl(row.homepage_teaser_url)?.url ?? null,
+    // Only a readable, zoned timestamp; anything else counts as not set (Feature 3 countdown).
+    festivalStartsAt: normalizeInstant(row.festival_starts_at),
+    festivalEndsAt: normalizeInstant(row.festival_ends_at),
   };
 }
 
@@ -86,6 +100,10 @@ export interface SettingsFormValues {
   culturalNightDay2: string;
   schedule: Record<ScheduleKey, { time: string; venue: string }>;
   taglines: Record<(typeof TAGLINE_KEYS)[number], string>;
+  homepageTeaserUrl: string;
+  /** IST `datetime-local` values (Phase 0); optional for older callers, missing = "". */
+  festivalStartsAt?: string;
+  festivalEndsAt?: string;
   sourceKind: string;
   sourceReference: string;
   sourceDate: string;
@@ -109,6 +127,9 @@ export function rowToFormValues(row: FestivalSettingsRow | null): SettingsFormVa
     taglines: Object.fromEntries(
       TAGLINE_KEYS.map((k) => [k, s.taglines[k] ?? ""]),
     ) as SettingsFormValues["taglines"],
+    homepageTeaserUrl: s.homepageTeaserUrl ?? "",
+    festivalStartsAt: isoToIstLocal(row?.festival_starts_at),
+    festivalEndsAt: isoToIstLocal(row?.festival_ends_at),
     sourceKind: row?.source_kind ?? "",
     sourceReference: row?.source_reference ?? "",
     sourceDate: row?.source_date ?? "",
@@ -139,6 +160,9 @@ export function parseSettingsForm(data: FormData): SettingsFormValues {
     taglines: Object.fromEntries(
       TAGLINE_KEYS.map((k) => [k, str(data, `tagline.${k}`)]),
     ) as SettingsFormValues["taglines"],
+    homepageTeaserUrl: str(data, "homepageTeaserUrl"),
+    festivalStartsAt: str(data, "festivalStartsAt"),
+    festivalEndsAt: str(data, "festivalEndsAt"),
     sourceKind: str(data, "sourceKind"),
     sourceReference: str(data, "sourceReference"),
     sourceDate: str(data, "sourceDate"),
@@ -234,6 +258,25 @@ export function validateSettingsForm(
       values.taglines[k],
       SETTINGS_LIMITS.tagline,
     );
+
+  // Stored in the canonical form only; empty clears it (the homepage section disappears).
+  const teaserRaw = values.homepageTeaserUrl.trim();
+  const teaser = teaserRaw ? parseYouTubeUrl(teaserRaw) : null;
+  if (teaserRaw && !teaser)
+    errors.homepageTeaserUrl =
+      "Use a YouTube video link: youtube.com/watch?v=…, youtu.be/… or youtube.com/embed/….";
+  payload.homepage_teaser_url = teaser?.url ?? null;
+
+  // Always sent (an explicit null clears); IST input, relative year window (Phase 0).
+  const [festivalStart, festivalEnd] = validateIstRange(
+    values.festivalStartsAt,
+    values.festivalEndsAt,
+    { start: "festivalStartsAt", end: "festivalEndsAt" },
+    errors,
+    today,
+  );
+  payload.festival_starts_at = festivalStart;
+  payload.festival_ends_at = festivalEnd;
 
   const hasContent =
     links.length > 0 ||

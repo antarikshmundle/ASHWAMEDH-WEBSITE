@@ -1,19 +1,25 @@
-import { MapPinOff } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { MapArt } from "@/components/art/map-art";
-import { ArrowLink } from "@/components/ui/button";
+import { PrimaryLink, SecondaryLink } from "@/components/ui/button";
 import { CopyPlaceholder } from "@/components/ui/copy-placeholder";
 import { sectionTitles } from "@/data/festival";
-import { placeholders } from "@/lib/display";
+import { venue } from "@/data/venue";
 
 /**
- * Venue / campus map container (reference panel 08). Abstract treatment only —
- * no pins, locations, labels or legend until official (OD-06).
+ * Venue / campus map container (reference panel 08). The map area embeds the existing PCE Campus
+ * Navigator (separate app, owner request 2026-12-09) — nothing is rebuilt or added here, and event
+ * venues stay unmapped until official (OD-06). The abstract artwork stays behind the frame as the
+ * loading backdrop. The iframe loads lazily and is never sandboxed away from what the Navigator
+ * needs: "my location" (geolocation), copying a link, fullscreen, and opening Google Maps in a new
+ * tab. "Open Campus Navigator" (new tab) is the primary action on every page — the full app, and
+ * the way in should the frame ever be blocked.
  */
 export function VenueMap({
   headingAs = "h2",
   showLink = false,
 }: {
   headingAs?: "h1" | "h2";
+  /** Homepage preview: also link to the full Venue page ("View Campus Map"). Off on /venue. */
   showLink?: boolean;
 }) {
   const Heading = headingAs;
@@ -26,14 +32,29 @@ export function VenueMap({
         {/* OD-07: sub-line area kept; reference text not used */}
         <CopyPlaceholder lines={1} align="center" className="mt-5 w-52" />
       </div>
-      <div className="relative mt-4 aspect-[4/3] sm:aspect-[21/7]">
+      <div className="relative mt-4 aspect-[3/4] border-y border-line-subtle sm:aspect-[16/9] lg:aspect-[21/9]">
         <MapArt className="[mask-image:linear-gradient(to_bottom,transparent,black_22%)]" />
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center">
-          <span className="flex size-12 items-center justify-center rounded-full border border-line-control bg-base/70">
-            <MapPinOff aria-hidden strokeWidth={1.5} className="size-5 text-fg-muted" />
-          </span>
-          <p className="type-body-sm text-fg-muted">{placeholders.venueMap}</p>
-          {showLink && <ArrowLink href="/venue">View Campus Map</ArrowLink>}
+        <iframe
+          src={venue.campusNavigatorUrl}
+          title={venue.campusNavigatorTitle}
+          loading="lazy"
+          allow="geolocation; clipboard-write; fullscreen"
+          allowFullScreen
+          referrerPolicy="strict-origin-when-cross-origin"
+          className="absolute inset-0 size-full border-0"
+        />
+      </div>
+      {/* Actions: the full Navigator (new tab) on every page; the homepage adds the Venue page. */}
+      <div className="px-5 py-6 sm:py-7">
+        <div className="mx-auto flex w-full max-w-sm flex-col gap-3 sm:max-w-none sm:flex-row sm:justify-center sm:gap-4">
+          <PrimaryLink href={venue.campusNavigatorUrl} external>
+            {venue.campusNavigatorLabel}
+          </PrimaryLink>
+          {showLink && (
+            <SecondaryLink href="/venue" icon={<ArrowRight aria-hidden className="size-[18px]" />}>
+              View Campus Map
+            </SecondaryLink>
+          )}
         </div>
       </div>
     </div>

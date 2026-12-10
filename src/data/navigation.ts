@@ -32,6 +32,47 @@ export const footerQuickLinks: readonly NavItem[] = [
   { label: "Contact", href: "/contact" },
 ];
 
+/**
+ * Small legal line in the footer (Phase 0, owner-approved Privacy link). Kept apart from the
+ * Quick Links, which stay exactly as in the locked reference (OD-09).
+ */
+export const footerLegalLinks: readonly NavItem[] = [{ label: "Privacy", href: "/privacy" }];
+
+/**
+ * Emergency Contacts (/emergency): linked from the footer's Contact column (every page, so it is
+ * one scroll away on mobile) and from the Contact page — not a Quick Link (OD-09 stays unchanged).
+ */
+export const emergencyLink: NavItem = { label: "Emergency Contacts", href: "/emergency" };
+
+/**
+ * Help Desk (/help-desk): ways to get help and, once every security prerequisite is met, the help
+ * request form. Footer Contact column and the Contact page — not a Quick Link (OD-09 unchanged).
+ */
+export const helpDeskLink: NavItem = { label: "Help Desk", href: "/help-desk" };
+
+/**
+ * Feedback (/feedback): the feedback form (once every security prerequisite is met) and published
+ * feedback. Footer Contact column (under Help Desk) and the Contact page — not a Quick Link (OD-09).
+ */
+export const feedbackLink: NavItem = { label: "Feedback", href: "/feedback" };
+export const lostFoundLink: NavItem = { label: "Lost & Found", href: "/lost-found" };
+
+/**
+ * Certificate verification (/verify-certificate): listed in the footer's Events column only while
+ * verification is available (prerequisites met and switched on) — like the Leaderboard link, never a
+ * link to a page that cannot verify anything. Not a Quick Link (OD-09).
+ */
+export const verifyCertificateLink: NavItem = {
+  label: "Verify a certificate",
+  href: "/verify-certificate",
+};
+
+/**
+ * Leaderboard (/leaderboard): listed in the footer's Events column only while the admin keeps the
+ * leaderboard visible — never a dead link to an empty page; Quick Links stay unchanged (OD-09).
+ */
+export const leaderboardLink: NavItem = { label: "Leaderboard", href: "/leaderboard" };
+
 export function isActive(pathname: string, item: NavItem): boolean {
   if (item.href === "/") return pathname === "/";
   const prefixes = item.match ?? [item.href];

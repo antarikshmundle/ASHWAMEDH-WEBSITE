@@ -1,32 +1,30 @@
 import { randomUUID } from "node:crypto";
-import { existsSync } from "node:fs";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { beforeAll, describe, expect, it } from "vitest";
 import { eventInventory } from "@/data/events";
 import { createCmsClient, publicFileUrl } from "@/lib/cms/client";
-import { readSupabaseCredentials, type SupabaseCredentials } from "@/lib/cms/config";
+import type { SupabaseCredentials } from "@/lib/cms/config";
+import { requireDisposableTarget } from "@/lib/cms/disposable-target";
 import { BUCKETS, CMS_TABLES } from "@/lib/cms/schema";
 import { runSeed, supabaseSeedStore } from "@/lib/cms/seed";
 
 /**
- * Real Supabase checks (Phase 10.2). Run against a project that has the migrations applied:
- *   npm run test:supabase
- * Without credentials this suite FAILS on purpose — it is never skipped silently.
+ * Real Supabase checks (Phase 10.2) — this suite SEEDS, WRITES events and uploads / removes
+ * Storage objects, so it runs ONLY against a migrated DISPOSABLE project:
+ *   TEST_SUPABASE_URL / _SERVICE_ROLE_KEY / _PROJECT_REF / _ALLOWED_HOSTS (shell only)
+ *   npx vitest run --config vitest.supabase.config.mts tests/supabase/cms-supabase.test.ts
+ * Fail closed: unconfigured, partial, or anything pointing at production → the suite FAILS in
+ * beforeAll, before any request (src/lib/cms/disposable-target.ts). .env / .env.local and
+ * SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY are never used here.
  */
 
 let credentials: SupabaseCredentials;
 let client: SupabaseClient;
 
 beforeAll(() => {
-  if (existsSync(".env.local")) process.loadEnvFile(".env.local");
-  const found = readSupabaseCredentials();
-  if (!found) {
-    throw new Error(
-      "test:supabase needs SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY for a migrated project.",
-    );
-  }
-  credentials = found;
-  client = createCmsClient(found);
+  const target = requireDisposableTarget(); // throws: never skipped silently, never production
+  credentials = { url: target.url, serviceRoleKey: target.serviceRoleKey };
+  client = createCmsClient(credentials);
 });
 
 describe("Supabase CMS (live project)", () => {

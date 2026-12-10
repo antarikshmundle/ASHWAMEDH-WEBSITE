@@ -64,7 +64,7 @@ export function TextField({
   name: string;
   defaultValue: string;
   maxLength?: number;
-  type?: "text" | "url" | "date" | "email" | "tel";
+  type?: "text" | "url" | "date" | "datetime-local" | "email" | "tel";
   placeholder?: string;
 }) {
   return (
@@ -113,7 +113,7 @@ export function SelectField({
 }: FieldProps & {
   name: string;
   defaultValue: string;
-  options: readonly { value: string; label: string }[];
+  options: readonly { value: string; label: string; disabled?: boolean }[];
 }) {
   return (
     <Chrome {...field}>
@@ -126,7 +126,7 @@ export function SelectField({
         className={`${controlClass} h-12 ${border(Boolean(field.error))}`}
       >
         {options.map((option) => (
-          <option key={option.value} value={option.value}>
+          <option key={option.value} value={option.value} disabled={option.disabled}>
             {option.label}
           </option>
         ))}

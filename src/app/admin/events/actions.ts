@@ -17,6 +17,7 @@ import {
   type FieldErrors,
 } from "@/lib/cms/event-form";
 import { restoreEventRevision, type MissingMedia } from "@/lib/cms/media-admin";
+import { isoToIstLocal } from "@/lib/format-ist";
 import { expireEventContent } from "@/lib/cms/revalidate";
 
 /**
@@ -42,7 +43,20 @@ export interface EditorState {
 
 type Result = Omit<EditorState, "nonce">;
 
-type Mode = { kind: "save" } | { kind: "restore"; revisionId: string; hasManagedFiles: boolean };
+type Mode =
+  | { kind: "save" }
+  | {
+      kind: "restore";
+      revisionId: string;
+      hasManagedFiles: boolean;
+      /**
+       * Phase 0: a revision saved before the timestamp migration has no starts_at / ends_at keys.
+       * cms_restore_event then keeps the CURRENT values, so validation and the re-displayed form
+       * must use them too.
+       */
+      revisionHasStartsAt: boolean;
+      revisionHasEndsAt: boolean;
+    };
 
 async function save(
   slug: string,
@@ -61,6 +75,14 @@ async function save(
     return { status: "error", version, values };
   }
   if (!current?.record) return { status: "missing", version, values };
+
+  if (mode.kind === "restore") {
+    values = {
+      ...values,
+      ...(mode.revisionHasStartsAt ? {} : { startsAt: isoToIstLocal(current.record.starts_at) }),
+      ...(mode.revisionHasEndsAt ? {} : { endsAt: isoToIstLocal(current.record.ends_at) }),
+    };
+  }
 
   // A restored revision brings its own media links back, so its files decide the source rule.
   const hasManagedFiles = mode.kind === "restore" ? mode.hasManagedFiles : current.hasManagedFiles;
@@ -166,6 +188,8 @@ export async function restoreRevisionAction(
       kind: "restore",
       revisionId,
       hasManagedFiles,
+      revisionHasStartsAt: revision.starts_at !== undefined,
+      revisionHasEndsAt: revision.ends_at !== undefined,
     }),
   );
 }

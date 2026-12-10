@@ -63,7 +63,7 @@ export function EventEditor(props: Props) {
     !props.media.hasSource &&
       "Save the event’s content source (in “Source of this information” above) before adding files.",
     dirty &&
-      "You have unsaved text changes. Save them (or reload the page to discard them) before changing files — file changes apply immediately.",
+      "You have unsaved text changes. Save them first with “Save changes” at the bottom of the form (or reload the page to discard them), then upload or change files — file changes apply immediately.",
   ].filter((reason): reason is string => Boolean(reason));
   // One media action at a time: the other panel waits.
   const panelBlocked = (own: boolean) => {
@@ -95,6 +95,9 @@ export function EventEditor(props: Props) {
             <h2 id="files-title" className="type-title text-fg">
               Event files
             </h2>
+            <p className="mt-1 type-body-sm text-fg">
+              Upload the event image and the official Guidelines PDF here.
+            </p>
             <p className="mt-1 type-body-sm text-fg-muted">
               Official files only. Changes here apply immediately — they are not part of “Save
               changes” — and the previous file stays in the version history.

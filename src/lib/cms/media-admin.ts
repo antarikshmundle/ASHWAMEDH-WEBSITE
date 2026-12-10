@@ -3,9 +3,9 @@ import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireAdmin } from "@/lib/admin/auth";
 import { inventoryEvent } from "./admin-events";
-import { validateGalleryItem, type GalleryValues } from "./collection-form";
+import { photoAuthorization, validateGalleryItem, type GalleryValues } from "./collection-form";
 import { verifyImageDecodes } from "./image-decode";
-import { expireCollection, expireEventContent } from "./revalidate";
+import { expireCollection, expireEventContent, expireSponsors } from "./revalidate";
 import { CMS_TABLES, STAGING_BUCKET, type UploadTicketRow } from "./schema";
 import { cmsAdminClient } from "./server";
 import {
@@ -83,10 +83,11 @@ interface PgError {
 function databaseFailure(error: PgError) {
   const message = error.message;
   if (message.includes("cms_version_conflict")) return failure("conflict");
-  if (message.includes("cms_unknown_event")) return failure("missing");
+  if (message.includes("cms_unknown_event") || message.includes("cms_unknown_item"))
+    return failure("missing");
   if (message.includes("events_content_content_needs_source")) return failure("needs-source");
   if (
-    /cms_(invalid_ticket|ticket_not_claimed|invalid_kind|file_not_for_event|unknown_revision)/.test(
+    /cms_(invalid_ticket|ticket_not_claimed|invalid_kind|file_not_for_event|unknown_revision|photo_not_authorized)/.test(
       message,
     )
   )
@@ -673,5 +674,263 @@ export async function finalizeGalleryUpload(
       await expireCollection("gallery");
       return done(data);
     },
+  );
+}
+
+/* ---------- 5. sponsor logos — the same pipeline, bound to one sponsor's version ---------- */
+
+export const FINALIZE_SPONSOR_LOGO_RPC = "cms_finalize_sponsor_logo";
+
+const SPONSOR_MESSAGES: Partial<Record<MediaFailure, string>> = {
+  missing: "This sponsor no longer exists. Reload the page.",
+  conflict: "This sponsor was changed elsewhere. Reload the page and try again.",
+};
+/** The shared messages name events; say "sponsor" instead. */
+const forSponsor = <T>(outcome: MediaResult<T>): MediaResult<T> =>
+  !outcome.ok && SPONSOR_MESSAGES[outcome.reason]
+    ? { ...outcome, error: SPONSOR_MESSAGES[outcome.reason]! }
+    : outcome;
+
+/**
+ * A ticket for one sponsor logo (JPEG, PNG or WebP — never SVG): staging path logos/<uuid>.<ext>,
+ * 15 minutes. The sponsor must exist at the version the admin holds; this only spares a pointless
+ * upload — the version is checked again, in the transaction, when the upload is finalized.
+ */
+export async function requestSponsorLogoUpload(input: {
+  sponsorId: string;
+  version: string;
+  filename: string;
+  type: string;
+  size: number;
+}): Promise<MediaResult<UploadTicket>> {
+  await requireAdmin();
+  if (typeof input.sponsorId !== "string" || !UUID.test(input.sponsorId)) return failure("invalid");
+  if (typeof input.version !== "string" || !input.version) return forSponsor(failure("conflict"));
+  const request = checkFileRequest("logo", {
+    filename: input.filename,
+    declaredType: input.type,
+    size: input.size,
+  });
+  if (!request.ok) return failure("invalid", request.error);
+  const { client } = cmsAdminClient();
+  const sponsor = await client
+    .from(CMS_TABLES.sponsors)
+    .select("id, updated_at")
+    .eq("id", input.sponsorId)
+    .maybeSingle();
+  if (sponsor.error) return failure("failed");
+  const row = sponsor.data as { id: string; updated_at: string } | null;
+  if (!row) return forSponsor(failure("missing"));
+  if (Date.parse(row.updated_at) !== Date.parse(input.version))
+    return forSponsor(failure("conflict"));
+  return issueTicket(
+    client,
+    { event_slug: null, kind: "sponsor-logo" },
+    storagePath("logo", randomUUID(), request.extension),
+    request,
+    input.size,
+  );
+}
+
+export interface FinalizedSponsorLogo {
+  fileId: string;
+  /** The sponsor's new version (its logo changed). */
+  version: string;
+  repeated: boolean;
+}
+
+/**
+ * Validates the stored image like all media, publishes it and makes it the sponsor's logo in one
+ * transaction (version-checked). The previous logo is detached, never deleted here — the cleanup
+ * removes it after the 24-hour grace.
+ */
+export async function finalizeSponsorLogoUpload(input: {
+  sponsorId: string;
+  version: string;
+  ticketId: string;
+  altText?: string | null;
+}): Promise<MediaResult<FinalizedSponsorLogo>> {
+  await requireAdmin();
+  if (
+    typeof input.sponsorId !== "string" ||
+    !UUID.test(input.sponsorId) ||
+    typeof input.ticketId !== "string" ||
+    !UUID.test(input.ticketId)
+  )
+    return failure("invalid");
+  if (typeof input.version !== "string" || !input.version) return forSponsor(failure("conflict"));
+  const alt = normalizeAltText(input.altText);
+  if (!alt.ok) return failure("invalid", `Alt text must be at most ${ALT_TEXT_MAX} characters.`);
+  const { client } = cmsAdminClient();
+  const link = (file: Record<string, unknown>) =>
+    client.rpc(FINALIZE_SPONSOR_LOGO_RPC, {
+      p_ticket_id: input.ticketId,
+      p_sponsor_id: input.sponsorId,
+      p_expected_updated_at: input.version,
+      p_file: file,
+    });
+  const repeat = () => link({});
+  const done = (data: unknown): MediaResult<FinalizedSponsorLogo> => {
+    const row = data as { file_id: string; updated_at: string | null; repeated: boolean };
+    return {
+      ok: true,
+      fileId: row.file_id,
+      version: String(row.updated_at ?? ""),
+      repeated: row.repeated,
+    };
+  };
+
+  const claim = await claimTicket(client, input.ticketId, null, "sponsor-logo");
+  if (claim.error) {
+    console.error(`[cms] claiming a sponsor logo upload failed: ${claim.error.message}`);
+    return failure("failed");
+  }
+  if (!claim.data)
+    return forSponsor(await unclaimed(client, input.ticketId, null, "sponsor-logo", repeat, done));
+  return forSponsor(
+    await publishAndLink(
+      client,
+      claim.data as UploadTicketRow,
+      alt.value,
+      link,
+      repeat,
+      async (data) => {
+        await expireSponsors();
+        return done(data);
+      },
+    ),
+  );
+}
+
+/* ---------- 6. team directory photos — the same pipeline, bound to one profile's version ---------- */
+
+export const FINALIZE_TEAM_PHOTO_RPC = "cms_finalize_team_photo";
+
+const TEAM_MESSAGES: Partial<Record<MediaFailure, string>> = {
+  missing: "This profile no longer exists. Reload the page.",
+  conflict: "This profile was changed elsewhere. Reload the page and try again.",
+};
+/** The shared messages name events; say "profile" instead. */
+const forProfile = <T>(outcome: MediaResult<T>): MediaResult<T> =>
+  !outcome.ok && TEAM_MESSAGES[outcome.reason]
+    ? { ...outcome, error: TEAM_MESSAGES[outcome.reason]! }
+    : outcome;
+
+/**
+ * A ticket for one profile photo (JPEG, PNG or WebP): staging path team/<uuid>.<ext>, 15 minutes.
+ * The photo's official authorization is required up front, so nothing is uploaded without it. The
+ * profile must exist at the version the admin holds; both are checked again, in the transaction,
+ * when the upload is finalized.
+ */
+export async function requestTeamPhotoUpload(input: {
+  memberId: string;
+  version: string;
+  authorization: string;
+  filename: string;
+  type: string;
+  size: number;
+}): Promise<MediaResult<UploadTicket>> {
+  await requireAdmin();
+  if (typeof input.memberId !== "string" || !UUID.test(input.memberId)) return failure("invalid");
+  if (typeof input.version !== "string" || !input.version) return forProfile(failure("conflict"));
+  const authorization = photoAuthorization(input.authorization);
+  if (!authorization.ok) return failure("invalid", Object.values(authorization.errors)[0]);
+  const request = checkFileRequest("team-image", {
+    filename: input.filename,
+    declaredType: input.type,
+    size: input.size,
+  });
+  if (!request.ok) return failure("invalid", request.error);
+  const { client } = cmsAdminClient();
+  const member = await client
+    .from(CMS_TABLES.team)
+    .select("id, updated_at")
+    .eq("id", input.memberId)
+    .maybeSingle();
+  if (member.error) return failure("failed");
+  const row = member.data as { id: string; updated_at: string } | null;
+  if (!row) return forProfile(failure("missing"));
+  if (Date.parse(row.updated_at) !== Date.parse(input.version))
+    return forProfile(failure("conflict"));
+  return issueTicket(
+    client,
+    { event_slug: null, kind: "team-photo" },
+    storagePath("team-image", randomUUID(), request.extension),
+    request,
+    input.size,
+  );
+}
+
+export interface FinalizedTeamPhoto {
+  fileId: string;
+  /** The profile's new version (its photo changed). */
+  version: string;
+  repeated: boolean;
+}
+
+/**
+ * Validates the stored image like all media, publishes it and makes it the profile's photo,
+ * together with its authorization, in one transaction (version-checked). The previous photo is
+ * detached, never deleted here — the cleanup removes it after the 24-hour grace.
+ */
+export async function finalizeTeamPhotoUpload(input: {
+  memberId: string;
+  version: string;
+  ticketId: string;
+  authorization: string;
+  altText?: string | null;
+}): Promise<MediaResult<FinalizedTeamPhoto>> {
+  await requireAdmin();
+  if (
+    typeof input.memberId !== "string" ||
+    !UUID.test(input.memberId) ||
+    typeof input.ticketId !== "string" ||
+    !UUID.test(input.ticketId)
+  )
+    return failure("invalid");
+  if (typeof input.version !== "string" || !input.version) return forProfile(failure("conflict"));
+  const authorization = photoAuthorization(input.authorization);
+  if (!authorization.ok) return failure("invalid", Object.values(authorization.errors)[0]);
+  const alt = normalizeAltText(input.altText);
+  if (!alt.ok) return failure("invalid", `Alt text must be at most ${ALT_TEXT_MAX} characters.`);
+  const { client } = cmsAdminClient();
+  const link = (file: Record<string, unknown>) =>
+    client.rpc(FINALIZE_TEAM_PHOTO_RPC, {
+      p_ticket_id: input.ticketId,
+      p_member_id: input.memberId,
+      p_expected_updated_at: input.version,
+      p_authorization: authorization.payload,
+      p_file: file,
+    });
+  const repeat = () => link({});
+  const done = (data: unknown): MediaResult<FinalizedTeamPhoto> => {
+    const row = data as { file_id: string; updated_at: string | null; repeated: boolean };
+    return {
+      ok: true,
+      fileId: row.file_id,
+      version: String(row.updated_at ?? ""),
+      repeated: row.repeated,
+    };
+  };
+
+  const claim = await claimTicket(client, input.ticketId, null, "team-photo");
+  if (claim.error) {
+    console.error(`[cms] claiming a team photo upload failed: ${claim.error.message}`);
+    return failure("failed");
+  }
+  if (!claim.data)
+    return forProfile(await unclaimed(client, input.ticketId, null, "team-photo", repeat, done));
+  return forProfile(
+    await publishAndLink(
+      client,
+      claim.data as UploadTicketRow,
+      alt.value,
+      link,
+      repeat,
+      async (data) => {
+        await expireCollection("team");
+        return done(data);
+      },
+    ),
   );
 }

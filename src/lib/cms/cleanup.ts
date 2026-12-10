@@ -6,7 +6,8 @@ import { BUCKETS, CMS_TABLES, STAGING_BUCKET } from "./schema";
  * machine, service key) and by the admin Files page (after requireAdmin()). Dry run by default:
  * planCleanup() only lists; applyCleanup() deletes, re-checking every item right before it.
  *
- * Deletes ONLY, all within `events/` and `gallery/` (the folders the media service writes):
+ * Deletes ONLY, all within `events/`, `gallery/` and `logos/` (the folders the media service writes;
+ * in `logos/` only server-generated `<uuid>.<ext>` names — anything else there is never touched):
  *   1. file rows no event uses, unused for longer than the grace (24 h since they were detached,
  *      or since upload for a row that was never attached) — the row first (the database's
  *      ON DELETE RESTRICT refuses a row that is in use), then its object;
@@ -23,9 +24,21 @@ import { BUCKETS, CMS_TABLES, STAGING_BUCKET } from "./schema";
 
 export const CLEANUP_GRACE_MS = 24 * 60 * 60 * 1000;
 export const STAGING_GRACE_MS = 60 * 60 * 1000;
-/** Folders the media pipeline writes (events since 10.4, gallery since 10.6). */
-const MEDIA_FOLDERS = ["events/", "gallery/"] as const;
-const inMediaFolder = (path: string) => MEDIA_FOLDERS.some((folder) => path.startsWith(folder));
+/**
+ * Folders the media pipeline writes (events since 10.4, gallery since 10.6, sponsor logos, team
+ * directory photos).
+ */
+const MEDIA_FOLDERS = ["events/", "gallery/", "logos/", "team/"] as const;
+/**
+ * Sponsor logos and team photos: only the names the server generates (logos/<uuid>.<ext>,
+ * team/<uuid>.<ext>, no sub-folders). Anything else in those folders is never touched.
+ */
+const FLAT_NAME =
+  /^(logos|team)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp)$/;
+const inMediaFolder = (path: string) =>
+  path.startsWith("logos/") || path.startsWith("team/")
+    ? FLAT_NAME.test(path)
+    : MEDIA_FOLDERS.some((folder) => path.startsWith(folder));
 const PUBLIC_BUCKETS = [BUCKETS.documents, BUCKETS.images] as const;
 
 export interface CleanupFile {
@@ -49,7 +62,7 @@ export interface CleanupObject {
 export interface CleanupInputs {
   now: Date;
   files: CleanupFile[];
-  /** File ids in use: linked by an event (image / guidelines) or by a gallery item. */
+  /** File ids in use: linked by an event (image / guidelines), a gallery item or a sponsor. */
   referenced: Set<string>;
   tickets: CleanupTicket[];
   objects: CleanupObject[];
@@ -152,6 +165,15 @@ export async function loadCleanupInputs(
   const gallery = await client.from(CMS_TABLES.gallery).select("file_id");
   if (gallery.error && gallery.error.code !== "PGRST205" && gallery.error.code !== "42P01")
     throw new Error(`Loading gallery items failed: ${gallery.error.message}`);
+  // Sponsor logos are in use while a sponsor (any status) names them. Before that migration: none.
+  const sponsors = await client.from(CMS_TABLES.sponsors).select("logo_file_id");
+  if (sponsors.error && sponsors.error.code !== "PGRST205" && sponsors.error.code !== "42P01")
+    throw new Error(`Loading sponsors failed: ${sponsors.error.message}`);
+  // Team photos are in use while a profile (any status) names them. Before the directory
+  // migration the column (42703) or the table does not exist: no photos.
+  const team = await client.from(CMS_TABLES.team).select("photo_file_id");
+  if (team.error && !["PGRST205", "42P01", "42703", "PGRST204"].includes(team.error.code ?? ""))
+    throw new Error(`Loading team photos failed: ${team.error.message}`);
   const tickets = await client
     .from(CMS_TABLES.tickets)
     .select("object_path, status, expires_at")
@@ -166,6 +188,10 @@ export async function loadCleanupInputs(
     if (row.guidelines_file_id) referenced.add(row.guidelines_file_id);
   }
   for (const row of (gallery.data ?? []) as { file_id: string }[]) referenced.add(row.file_id);
+  for (const row of (sponsors.data ?? []) as { logo_file_id: string | null }[])
+    if (row.logo_file_id) referenced.add(row.logo_file_id);
+  for (const row of (team.error ? [] : (team.data ?? [])) as { photo_file_id: string | null }[])
+    if (row.photo_file_id) referenced.add(row.photo_file_id);
   const objects: CleanupObject[] = [];
   for (const bucket of [...PUBLIC_BUCKETS, STAGING_BUCKET])
     objects.push(...(await listObjects(client, bucket)));
@@ -231,7 +257,7 @@ export async function applyCleanup(
         .select("id");
       if (error) {
         report.skipped.push(
-          `${label}: ${error.code === "23503" ? "in use by an event again" : `not deleted (${error.message})`}`,
+          `${label}: ${error.code === "23503" ? "in use again" : `not deleted (${error.message})`}`,
         );
         continue;
       }

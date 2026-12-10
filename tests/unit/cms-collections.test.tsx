@@ -3,11 +3,13 @@ import { renderToString } from "react-dom/server";
 import sharp from "sharp";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GalleryGrid } from "@/components/sections/gallery-grid";
-import { TeamList } from "@/components/sections/team-list";
 import { validateGalleryItem, validateTeamMember } from "@/lib/cms/collection-form";
 import { galleryImageSrc } from "@/lib/media";
 
-/** Phase 10.6 Gallery / Team: validation, allowlist, loaders, gallery uploads, admin gate, rendering. */
+/**
+ * Phase 10.6 Gallery / Team: validation, allowlist, loaders, gallery uploads, admin gate, rendering.
+ * The team directory itself (authorities, photos, visibility) is covered in cms-team-directory.test.tsx.
+ */
 
 const ORIGIN = "https://abcdefghijklmnop.supabase.co";
 const UUID = "0b9f5d4e-8c5a-4f6e-9a1b-2c3d4e5f6a7b";
@@ -68,14 +70,24 @@ describe("validation", () => {
 
   it("team: name, role and group are required; nothing is defaulted", () => {
     const ok = validateTeamMember(
-      { name: "A", role: "B", groupLabel: "C", status: "published", ...SOURCE },
+      {
+        profileType: "team",
+        name: "A",
+        role: "B",
+        groupLabel: "C",
+        status: "published",
+        ...SOURCE,
+      },
       TODAY,
     );
     expect(ok).toMatchObject({
       ok: true,
       payload: { name: "A", role: "B", group_label: "C", status: "published" },
     });
-    const bad = validateTeamMember({ name: "", role: "", groupLabel: "", ...SOURCE }, TODAY);
+    const bad = validateTeamMember(
+      { profileType: "team", name: "", role: "", groupLabel: "", ...SOURCE },
+      TODAY,
+    );
     expect(Object.keys((bad as { errors: object }).errors).sort()).toEqual([
       "groupLabel",
       "name",
@@ -128,23 +140,6 @@ describe("rendering", () => {
     expect(markup).toContain('alt=""');
     expect(markup).not.toContain("evil.example");
     vi.unstubAllEnvs();
-  });
-
-  it("team: a heading per group, name and role cards, nothing else", () => {
-    const markup = html(
-      <TeamList
-        groups={[
-          {
-            label: "Faculty Coordinators",
-            members: [{ id: "1", name: "A. Name", role: "Convener" }],
-          },
-        ]}
-      />,
-    );
-    expect(markup).toMatch(/<h2[^>]*>Faculty Coordinators<\/h2>/);
-    expect(markup).toContain("A. Name");
-    expect(markup).toContain("Convener");
-    expect(markup).not.toMatch(/<img|mailto:|tel:/);
   });
 });
 
@@ -243,13 +238,12 @@ describe("public loaders", () => {
   it("repository mode: nothing (Coming Soon), no database", async () => {
     vi.resetModules();
     vi.stubEnv("CMS_CONTENT_SOURCE", "repository");
-    const { loadPublishedGallery, loadPublishedTeam } = await import("@/lib/cms/collections");
+    const { loadPublishedGallery } = await import("@/lib/cms/collections");
     expect(await loadPublishedGallery()).toEqual([]);
-    expect(await loadPublishedTeam()).toEqual([]);
     expect(calls).toEqual([]);
   });
 
-  it("database mode: published only; bad file paths skipped; missing table = nothing; team grouped", async () => {
+  it("database mode: published only; bad file paths skipped; missing table = nothing", async () => {
     vi.resetModules();
     vi.stubEnv("CMS_CONTENT_SOURCE", "database");
     respond = (call) =>
@@ -273,25 +267,12 @@ describe("public loaders", () => {
             ],
             error: null,
           }
-        : {
-            data: [
-              { id: "1", name: "A", role: "R1", group_label: "Faculty" },
-              { id: "2", name: "B", role: "R2", group_label: "Students" },
-              { id: "3", name: "C", role: "R3", group_label: "Faculty" },
-            ],
-            error: null,
-          };
-    const { loadPublishedGallery, loadPublishedTeam } = await import("@/lib/cms/collections");
+        : { data: [], error: null };
+    const { loadPublishedGallery } = await import("@/lib/cms/collections");
     expect(await loadPublishedGallery()).toEqual([
       { id: "a", caption: "One", src: `${GALLERY}/${UUID}.webp`, alt: "" },
     ]);
     expect(calls[0]!.filters).toContainEqual(["eq", "status", "published"]);
-    expect((await loadPublishedTeam()).map((g) => [g.label, g.members.map((m) => m.name)])).toEqual(
-      [
-        ["Faculty", ["A", "C"]],
-        ["Students", ["B"]],
-      ],
-    );
     vi.resetModules();
     respond = () => ({ data: null, error: { message: "missing", code: "PGRST205" } });
     const fresh = await import("@/lib/cms/collections");
@@ -299,7 +280,7 @@ describe("public loaders", () => {
     vi.resetModules();
     respond = () => ({ data: null, error: { message: "down", code: "57P01" } });
     const failing = await import("@/lib/cms/collections");
-    await expect(failing.loadPublishedTeam()).rejects.toThrow(/Reading the team failed/);
+    await expect(failing.loadPublishedGallery()).rejects.toThrow(/Reading the gallery failed/);
   });
 });
 
@@ -417,26 +398,30 @@ describe("admin services and actions", () => {
 
   it("versioned saves and deletes; stale versions are conflicts; refresh only that collection", async () => {
     const svc = await import("@/lib/cms/collections");
-    const values = { name: "A", role: "B", groupLabel: "C", status: "published", ...SOURCE };
+    const team = await import("@/lib/cms/team-directory");
+    const values = {
+      profileType: "team",
+      name: "A",
+      role: "B",
+      groupLabel: "C",
+      status: "published",
+      ...SOURCE,
+    };
     respond = () => ({ data: [], error: null }); // no row matched the version
-    expect(await svc.saveTeamMember(UUID, "old", values)).toMatchObject({
-      ok: false,
-      reason: "conflict",
-    });
-    expect(await svc.deleteTeamMember(UUID, "old")).toMatchObject({
+    expect(await team.saveTeamMember(UUID, "old", values)).toMatchObject({
       ok: false,
       reason: "conflict",
     });
     expect(updateTag).not.toHaveBeenCalled();
     respond = () => ({ data: [{ id: UUID }], error: null });
-    expect(await svc.saveTeamMember(UUID, "v1", values)).toEqual({ ok: true });
+    expect(await team.saveTeamMember(UUID, "v1", values)).toEqual({ ok: true });
     const save = calls.at(-1)!;
     expect(save.filters).toEqual([
       ["eq", "id", UUID],
       ["eq", "updated_at", "v1"],
     ]);
     expect(updateTag.mock.calls).toEqual([["cms:team"]]);
-    expect(await svc.saveTeamMember(UUID, "v1", { ...values, name: "" })).toMatchObject({
+    expect(await team.saveTeamMember(UUID, "v1", { ...values, name: "" })).toMatchObject({
       ok: false,
       reason: "invalid",
       errors: { name: expect.any(String) },

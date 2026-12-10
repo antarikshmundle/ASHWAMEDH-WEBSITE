@@ -1,7 +1,10 @@
 "use client";
 
+import { AlertCircle } from "lucide-react";
 import { useActionState, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { editorAction, type EditorState } from "@/app/admin/events/actions";
+import { checkEventTimeText } from "@/lib/event-time-check";
+import { istLocalToIso } from "@/lib/format-ist";
 import {
   Section,
   SelectField,
@@ -79,10 +82,12 @@ const FIELD_LABELS: Record<string, string> = {
   date: "Date",
   time: "Time",
   venue: "Venue",
-  guidelinesUrl: "Guidelines PDF link",
+  guidelinesUrl: "External guidelines PDF link (optional)",
   registrationStatus: "Registration status",
   registrationUrl: "Google Form link",
   registrationDeadline: "Registration deadline",
+  startsAt: "Starts (IST)",
+  endsAt: "Ends (IST)",
   sourceKind: "Source type",
   sourceReference: "Source reference",
   sourceDate: "Date received",
@@ -170,6 +175,13 @@ export function EventEditorForm(props: Props) {
   };
 
   const err = (key: string) => errors[key];
+  // Phase 0: a hint (never a block) when the public free-text date / time disagrees with the
+  // structured start. Based on the saved values the form was loaded or re-displayed with.
+  const timeCheck = checkEventTimeText({
+    dateText: values.date,
+    timeText: values.time,
+    startsAt: istLocalToIso(values.startsAt ?? ""),
+  });
 
   return (
     <div>
@@ -291,7 +303,35 @@ export function EventEditorForm(props: Props) {
               defaultValue={values.registrationFee}
               error={err("registrationFee")}
             />
+            <TextField
+              id={fieldId("startsAt")}
+              name="startsAt"
+              type="datetime-local"
+              label="Starts (IST)"
+              hint="Official start in Indian time. Shows a countdown on the event page; the Date and Time wording above stays as it is. Empty = no countdown."
+              defaultValue={values.startsAt ?? ""}
+              error={err("startsAt")}
+            />
+            <TextField
+              id={fieldId("endsAt")}
+              name="endsAt"
+              type="datetime-local"
+              label="Ends (IST)"
+              hint="Optional. Needs a start and must be later."
+              defaultValue={values.endsAt ?? ""}
+              error={err("endsAt")}
+            />
           </div>
+          {timeCheck.status === "conflict" && (
+            <p
+              role="status"
+              data-testid="time-conflict"
+              className="mt-4 flex items-start gap-2 rounded-md border border-accent bg-base px-3 py-2.5 type-body-sm text-fg"
+            >
+              <AlertCircle aria-hidden className="mt-0.5 size-4 shrink-0 text-accent" />
+              {timeCheck.message}
+            </p>
+          )}
         </Section>
 
         <Section
@@ -329,23 +369,32 @@ export function EventEditorForm(props: Props) {
         </Section>
 
         <Section title="Guidelines and image">
+          <div className="rounded-md border border-line bg-surface-2 px-4 py-3">
+            <p className="type-label text-fg">Upload the official Guidelines PDF (recommended)</p>
+            <p className="mt-1 type-body-sm text-fg-muted">
+              The PDF and the event image are uploaded under “Event files”, below this form.
+            </p>
+            <a
+              href="#files-title"
+              className="mt-1 inline-flex min-h-11 items-center type-body-sm text-fg underline underline-offset-4"
+            >
+              Go to Event files to upload PDF
+            </a>
+          </div>
           <TextField
             id={fieldId("guidelinesUrl")}
             name="guidelinesUrl"
-            label="Guidelines PDF link"
+            label="External guidelines PDF link (optional)"
             maxLength={props.limits.url}
             placeholder="https://… or /docs/…"
             hint={
               props.hasGuidelinesFile
                 ? "An uploaded guidelines PDF is attached (see “Event files” below). Remove it there to use a link instead."
-                : "An https:// link or a /docs/… path to the official PDF — or upload the PDF under “Event files” below."
+                : "Use only when the official PDF is hosted elsewhere (an https:// link or a /docs/… path). Leave empty if you upload the PDF under “Event files”."
             }
             defaultValue={values.guidelinesUrl}
             error={err("guidelinesUrl")}
           />
-          <p className="type-body-sm text-fg-muted">
-            The event image and the guidelines PDF file are managed under “Event files” below.
-          </p>
         </Section>
 
         <Section

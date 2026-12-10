@@ -202,12 +202,28 @@ describe("sign-in throttle", () => {
     expect(isLoginLocked("someone-new")).toBe(true);
   });
 
-  it("keys clients by the platform address header", () => {
+  it("keys clients by the platform address header — never x-real-ip (Phase 0)", () => {
+    // Cloudflare's own header wins; x-real-ip is client-controlled behind Cloudflare and ignored.
+    expect(
+      clientKey(
+        new Headers({
+          "cf-connecting-ip": "3.3.3.3",
+          "x-real-ip": "1.1.1.1",
+          "x-forwarded-for": "2.2.2.2",
+        }),
+      ),
+    ).toBe("3.3.3.3");
     expect(clientKey(new Headers({ "x-real-ip": "1.1.1.1", "x-forwarded-for": "2.2.2.2" }))).toBe(
-      "1.1.1.1",
+      "2.2.2.2",
     );
+    expect(clientKey(new Headers({ "x-real-ip": "1.1.1.1" }))).toBe("unknown");
+    // Outside production a local proxy's x-forwarded-for is used (first entry).
     expect(clientKey(new Headers({ "x-forwarded-for": "2.2.2.2, 10.0.0.1" }))).toBe("2.2.2.2");
     expect(clientKey(new Headers())).toBe("unknown");
+    // In production only cf-connecting-ip counts.
+    vi.stubEnv("NODE_ENV", "production");
+    expect(clientKey(new Headers({ "x-forwarded-for": "2.2.2.2" }))).toBe("unknown");
+    expect(clientKey(new Headers({ "cf-connecting-ip": "3.3.3.3" }))).toBe("3.3.3.3");
   });
 });
 

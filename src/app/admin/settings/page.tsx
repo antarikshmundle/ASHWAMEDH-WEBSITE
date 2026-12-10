@@ -31,8 +31,8 @@ export default async function SettingsPage() {
       </Link>
       <h1 className="mt-2 type-h2 text-fg">Festival settings</h1>
       <p className="mt-2 type-body-sm text-fg-secondary">
-        Contact details, social links, Cultural Night dates, schedule times and venues, and
-        taglines. Enter official information only; empty fields keep showing TBA.
+        Contact details, social links, Cultural Night dates, schedule times and venues, taglines and
+        the homepage teaser video. Enter official information only; empty fields keep showing TBA.
       </p>
       <PublishingNotice />
       {row === undefined && <CmsUnavailable />}
@@ -50,6 +50,7 @@ export default async function SettingsPage() {
           initialValues={rowToFormValues(row)}
           initialVersion={row.updated_at}
           limits={SETTINGS_LIMITS}
+          teaserAvailable={"homepage_teaser_url" in row}
         />
       )}
     </div>

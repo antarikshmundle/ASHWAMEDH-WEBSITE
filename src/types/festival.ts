@@ -97,6 +97,12 @@ export interface EventDetailsInput {
   registrationDeadline?: string;
   /** Defaults to "not-open"; "open" requires a valid registrationLink (D7-3). */
   status?: RegistrationStatus;
+  /**
+   * Structured start / end (zoned timestamps, entered in IST by the admin) for the event countdown
+   * (Feature 3). The free-text `date` / `time` above stay the official wording.
+   */
+  startsAt?: string;
+  endsAt?: string;
 }
 
 /**
@@ -122,4 +128,7 @@ export interface EventRecord extends Omit<EventIdentity, "legacySlugs"> {
   registrationLink: string | null;
   registrationDeadline: string | null;
   status: RegistrationStatus;
+  /** Canonical UTC ISO, or `null` (no countdown). An end is kept only with a valid, earlier start. */
+  startsAt: string | null;
+  endsAt: string | null;
 }

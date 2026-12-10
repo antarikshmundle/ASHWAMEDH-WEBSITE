@@ -3,16 +3,20 @@ import Link from "next/link";
 import { CmsUnavailable, PublishingNotice } from "@/components/admin/cms-notices";
 import { TeamManager } from "@/components/admin/team-manager";
 import { requireAdmin } from "@/lib/admin/auth";
-import { listTeamForAdmin, type AdminTeamMember } from "@/lib/cms/collections";
+import { listTeamDirectoryForAdmin, type AdminTeamDirectory } from "@/lib/cms/team-directory";
+import { FILE_RULES } from "@/lib/cms/upload-policy";
 
 export const metadata: Metadata = { title: "Team" };
 
-/** Team (Phase 10.6): organising committee — names, roles, groups; draft / published, ordered. */
+/**
+ * Leadership & Team Directory: Higher Authorities and the Ashwamedh Team — profiles, authorized
+ * photos, enable / disable, order and the directory's visibility.
+ */
 export default async function AdminTeamPage() {
   await requireAdmin();
-  let members: AdminTeamMember[] | null | undefined;
+  let directory: AdminTeamDirectory | null | undefined;
   try {
-    members = await listTeamForAdmin();
+    directory = await listTeamDirectoryForAdmin();
   } catch (error) {
     console.error(`[cms] loading the team failed: ${(error as Error).message}`);
   }
@@ -26,28 +30,39 @@ export default async function AdminTeamPage() {
       </Link>
       <h1 className="mt-2 type-h2 text-fg">Team</h1>
       <p className="mt-2 type-body-sm text-fg-secondary">
-        The officially announced organising committee: names and roles only. No photos and no
-        personal phone numbers or email addresses.
+        The Leadership &amp; Team Directory: Higher Authorities and the Ashwamedh Team, as
+        officially announced. A photo only with its recorded official authorization. No personal
+        phone numbers or email addresses.
       </p>
       <PublishingNotice />
-      {members === undefined && <CmsUnavailable />}
-      {members === null && (
+      {directory === undefined && <CmsUnavailable />}
+      {directory === null && (
         <p
           role="alert"
           className="mt-6 rounded-md border border-accent bg-surface-2 px-4 py-3 type-body-sm text-fg"
         >
-          The team is not set up in the database yet. Apply the Phase 10.6 migration, then reload.
+          The team directory is not set up in the database yet. Apply the Phase 10.6 and team
+          directory migrations, then reload.
         </p>
       )}
-      {members && (
+      {directory && (
         <TeamManager
-          members={members.map((m) => ({
+          directory={{ visible: directory.visible, version: directory.visibilityVersion }}
+          maxBytes={FILE_RULES["team-image"].maxBytes}
+          types={[...FILE_RULES["team-image"].types]}
+          members={directory.members.map((m) => ({
             id: m.id,
             version: m.updated_at,
+            profileType: m.profile_type === "authority" ? "authority" : "team",
+            authorityTier: m.authority_tier ?? "",
             name: m.name,
             role: m.role,
             groupLabel: m.group_label,
+            description: m.description ?? "",
             status: m.status === "published" ? "published" : "draft",
+            photoUrl: m.photoUrl,
+            photoAlt: m.photoAlt ?? "",
+            photoAuthorization: m.photo_authorization ?? "",
             sourceKind: m.source_kind,
             sourceReference: m.source_reference,
             sourceDate: m.source_date,

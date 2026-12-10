@@ -54,7 +54,7 @@ describe("storage origin and optimizer patterns", () => {
       expect(storageOrigin(bad), String(bad)).toBeNull();
   });
 
-  it("allows exactly that host's public event and gallery image folders, without query strings", () => {
+  it("allows exactly that host's public event, gallery, sponsor-logo and team-photo image folders, without query strings", () => {
     const base = {
       protocol: "https",
       hostname: "abcdefghijklmnop.supabase.co",
@@ -64,6 +64,8 @@ describe("storage origin and optimizer patterns", () => {
     expect(storageImagePatterns(ORIGIN)).toEqual([
       { ...base, pathname: "/storage/v1/object/public/ashwamedh-images/events/**" },
       { ...base, pathname: "/storage/v1/object/public/ashwamedh-images/gallery/*" },
+      { ...base, pathname: "/storage/v1/object/public/ashwamedh-images/logos/*" },
+      { ...base, pathname: "/storage/v1/object/public/ashwamedh-images/team/*" },
     ]);
     expect(storageImagePatterns(undefined)).toEqual([]);
     expect(storageImagePatterns("http://evil.example")).toEqual([]);
@@ -92,8 +94,17 @@ describe("storage origin and optimizer patterns", () => {
       allowed(`${ORIGIN}/storage/v1/object/public/ashwamedh-images/gallery/sub/${UUID}.webp`),
     ).toBe(false);
     expect(allowed(`${ORIGIN}/storage/v1/object/public/ashwamedh-images/team/${UUID}.webp`)).toBe(
-      false,
+      true,
     );
+    expect(
+      allowed(`${ORIGIN}/storage/v1/object/public/ashwamedh-images/team/sub/${UUID}.webp`),
+    ).toBe(false);
+    expect(allowed(`${ORIGIN}/storage/v1/object/public/ashwamedh-images/logos/${UUID}.png`)).toBe(
+      true,
+    );
+    expect(
+      allowed(`${ORIGIN}/storage/v1/object/public/ashwamedh-images/logos/sub/${UUID}.png`),
+    ).toBe(false);
     for (const url of [
       good().replace("https:", "http:"),
       good().replace(".supabase.co", ".supabase.co:444"),
@@ -371,13 +382,14 @@ describe("EXIF orientation", () => {
   };
 
   it("the optimizer turns rotated JPEGs upright (orientations 6, 3, 8)", async () => {
-    const { optimizeImage } = await import("next/dist/server/image-optimizer");
+    const { optimizeImage } = await import("next/dist/server/image-optimizer/sharp");
     const optimize = async (orientation: number) =>
       optimizeImage({
         buffer: await rotated(orientation),
         contentType: "image/webp",
         quality: 75,
         width: 64,
+        timeoutInSeconds: 7, // Next.js default (experimental.imgOptTimeoutInSeconds)
       });
 
     // 6 = rotate 90° clockwise: 20 × 40, red on top.

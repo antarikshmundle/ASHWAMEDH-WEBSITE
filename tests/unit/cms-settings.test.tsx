@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import type { ReactNode } from "react";
 import { renderToString } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -92,7 +92,19 @@ describe("validateSettingsForm", () => {
   });
 
   it("produces exactly the columns cms_save_settings writes", () => {
-    const sql = readFileSync("supabase/migrations/20261011120000_cms_settings.sql", "utf8");
+    // The latest definition of the function (the teaser migration replaced the Phase 10.5 one; the
+    // Phase 0 timestamp migration replaced the teaser one).
+    const latest = readdirSync("supabase/migrations")
+      .filter((f) => f.endsWith(".sql"))
+      .sort()
+      .filter((f) =>
+        readFileSync(`supabase/migrations/${f}`, "utf8").includes(
+          "function public.cms_save_settings(",
+        ),
+      )
+      .at(-1)!;
+    expect(latest).toBe("20261210120000_cms_event_timestamps.sql");
+    const sql = readFileSync(`supabase/migrations/${latest}`, "utf8");
     const update = sql.slice(
       sql.indexOf("update public.festival_settings set"),
       sql.indexOf("where id = 1", sql.indexOf("update public.festival_settings set")),
@@ -197,6 +209,70 @@ describe("validateSettingsForm", () => {
   });
 });
 
+describe("homepage teaser video setting", () => {
+  const VIDEO = "https://www.youtube.com/watch?v=dQw4w9WgXcQ";
+
+  it("has no teaser by default (repository and empty row)", () => {
+    expect(repositorySettings.homepageTeaserUrl).toBeNull();
+    expect(rowToSettings(row()).homepageTeaserUrl).toBeNull();
+    // Before the teaser migration the column is absent (undefined): still no teaser.
+    expect(rowToFormValues(row()).homepageTeaserUrl).toBe("");
+  });
+
+  it("loads the saved link into the form and never passes on a non-YouTube value", () => {
+    const saved = row({ homepage_teaser_url: VIDEO });
+    expect(rowToSettings(saved).homepageTeaserUrl).toBe(VIDEO);
+    expect(rowToFormValues(saved).homepageTeaserUrl).toBe(VIDEO);
+    expect(
+      rowToSettings(row({ homepage_teaser_url: "https://evil.example/embed/x" })).homepageTeaserUrl,
+    ).toBeNull();
+  });
+
+  it("normalizes every supported link to the canonical watch URL and needs the source", () => {
+    for (const input of [
+      VIDEO,
+      "https://youtu.be/dQw4w9WgXcQ?si=abc",
+      "https://www.youtube.com/embed/dQw4w9WgXcQ",
+      "  youtube.com/watch?v=dQw4w9WgXcQ&t=42s  ",
+    ]) {
+      const result = validateSettingsForm(
+        { ...empty(), ...SOURCE, homepageTeaserUrl: input },
+        TODAY,
+      );
+      expect(result, input).toMatchObject({ ok: true, payload: { homepage_teaser_url: VIDEO } });
+    }
+    const noSource = validateSettingsForm({ ...empty(), homepageTeaserUrl: VIDEO }, TODAY);
+    expect(noSource.ok).toBe(false);
+    expect(Object.keys((noSource as { errors: object }).errors)).toContain("sourceKind");
+  });
+
+  it("rejects anything that is not a YouTube video link; empty clears it", () => {
+    for (const bad of [
+      "https://vimeo.com/123456",
+      "https://www.youtube.com.evil.example/watch?v=dQw4w9WgXcQ",
+      "https://www.youtube.com/watch?v=short",
+      "javascript:alert(1)",
+      '<iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ"></iframe>',
+    ]) {
+      const result = validateSettingsForm({ ...empty(), ...SOURCE, homepageTeaserUrl: bad }, TODAY);
+      expect(result, bad).toMatchObject({
+        ok: false,
+        errors: { homepageTeaserUrl: expect.stringMatching(/YouTube video link/) },
+      });
+    }
+    expect(validateSettingsForm({ ...empty(), homepageTeaserUrl: "   " }, TODAY)).toMatchObject({
+      ok: true,
+      payload: { homepage_teaser_url: null },
+    });
+  });
+
+  it("reads the field from the submitted form", () => {
+    const data = new FormData();
+    data.set("homepageTeaserUrl", "https://youtu.be/dQw4w9WgXcQ");
+    expect(parseSettingsForm(data).homepageTeaserUrl).toBe("https://youtu.be/dQw4w9WgXcQ");
+  });
+});
+
 /* ---------- rendering (props from the loader) ---------- */
 
 describe("public rendering", () => {
@@ -296,6 +372,21 @@ describe("loadFestivalSettings", () => {
     const { loadFestivalSettings } = await import("@/lib/cms/settings");
     expect((await loadFestivalSettings()).contact.email).toBe("fest@pce.edu.in");
     expect(publicClient).toHaveBeenCalledWith(["cms:settings"]);
+    // The saved teaser comes back from the same row.
+    vi.resetModules();
+    query.maybeSingle.mockResolvedValue({
+      data: row({
+        homepage_teaser_url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+        source_kind: "owner-confirmed",
+        source_reference: "x",
+        source_date: "2026-10-10",
+      }),
+      error: null,
+    });
+    const withTeaser = await import("@/lib/cms/settings");
+    expect((await withTeaser.loadFestivalSettings()).homepageTeaserUrl).toBe(
+      "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    );
     vi.resetModules();
     query.maybeSingle.mockResolvedValue({ data: null, error: { message: "down" } });
     const fresh = await import("@/lib/cms/settings");
@@ -353,6 +444,40 @@ describe("saveSettingsAction", () => {
       }),
     });
     expect(updateTag.mock.calls).toEqual([["cms:settings"]]);
+
+    rpc.mockClear();
+    updateTag.mockClear();
+    // Homepage teaser: saved in canonical form through the same RPC; the homepage reads the
+    // settings tag, so it shows the new video on its next visit.
+    const teaser = await saveSettingsAction(
+      idle,
+      form({ homepageTeaserUrl: "https://youtu.be/dQw4w9WgXcQ", ...SOURCE }),
+    );
+    expect(teaser.status).toBe("saved");
+    expect(rpc).toHaveBeenCalledWith("cms_save_settings", {
+      p_expected_updated_at: "V1",
+      p_content: expect.objectContaining({
+        homepage_teaser_url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+      }),
+    });
+    expect(updateTag.mock.calls).toEqual([["cms:settings"]]);
+    // Clearing the field saves NULL; an invalid link saves nothing.
+    rpc.mockClear();
+    await saveSettingsAction(
+      idle,
+      form({ homepageTeaserUrl: "", contactEmail: "a@b.co", ...SOURCE }),
+    );
+    expect(rpc.mock.calls[0]![1].p_content.homepage_teaser_url).toBeNull();
+    rpc.mockClear();
+    const invalid = await saveSettingsAction(
+      idle,
+      form({ homepageTeaserUrl: "https://vimeo.com/1", ...SOURCE }),
+    );
+    expect(invalid).toMatchObject({
+      status: "invalid",
+      errors: { homepageTeaserUrl: expect.any(String) },
+    });
+    expect(rpc).not.toHaveBeenCalled();
 
     rpc.mockResolvedValueOnce({ data: null, error: { message: "cms_version_conflict" } });
     expect(

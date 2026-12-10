@@ -17,6 +17,14 @@ export interface FestivalSettings {
   /** Time and venue of each fixed schedule row (titles stay in the repository). */
   schedule: Readonly<Record<ScheduleKey, { time: string | null; venue: string | null }>>;
   taglines: Readonly<Record<Vertical, string | null>>;
+  /** Official YouTube teaser (canonical watch URL); `null` hides the homepage teaser section. */
+  homepageTeaserUrl: string | null;
+  /**
+   * Festival start / end as canonical UTC ISO (entered in IST by the admin; Feature 3 countdown).
+   * `null` = not set: the hero shows no countdown.
+   */
+  festivalStartsAt: string | null;
+  festivalEndsAt: string | null;
 }
 
 export const repositorySettings: FestivalSettings = {
@@ -30,4 +38,9 @@ export const repositorySettings: FestivalSettings = {
     Vertical,
     string | null
   >,
+  // No official teaser in the repository: the homepage shows no teaser section.
+  homepageTeaserUrl: null,
+  // No official festival date / time in the repository: no countdown (never a guessed date).
+  festivalStartsAt: null,
+  festivalEndsAt: null,
 };

@@ -159,8 +159,17 @@ export type MediaKind = keyof typeof MEDIA_KINDS;
 export const isMediaKind = (value: unknown): value is MediaKind =>
   typeof value === "string" && Object.hasOwn(MEDIA_KINDS, value);
 
-/** Every upload-ticket kind and the file category it stores (Phase 10.6 adds gallery images). */
-export const TICKET_CATEGORIES = { ...MEDIA_KINDS, gallery: "gallery-image" } as const;
+/**
+ * Every upload-ticket kind and the file category it stores (Phase 10.6 adds gallery images; the
+ * sponsors CMS adds sponsor logos, stored as logos/<uuid>.<ext>; the team directory adds profile
+ * photos, stored as team/<uuid>.<ext>).
+ */
+export const TICKET_CATEGORIES = {
+  ...MEDIA_KINDS,
+  gallery: "gallery-image",
+  "sponsor-logo": "logo",
+  "team-photo": "team-image",
+} as const;
 export type TicketKind = keyof typeof TICKET_CATEGORIES;
 
 export type UploadRequestCheck =

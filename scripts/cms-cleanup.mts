@@ -36,7 +36,7 @@ console.log(`Old staging objects:             ${plan.staging.length}`);
 for (const o of plan.staging) console.log(`  ${o.path} (written ${o.writtenAt})`);
 const k = plan.kept;
 console.log(
-  `Kept: ${k.inUse} in use, ${k.inGrace} within the grace, ${k.activeUpload} with an active upload, ${k.outsideEvents} outside events/ and gallery/`,
+  `Kept: ${k.inUse} in use, ${k.inGrace} within the grace, ${k.activeUpload} with an active upload, ${k.outsideEvents} outside events/, gallery/ and logos/<uuid>`,
 );
 
 if (!apply) {

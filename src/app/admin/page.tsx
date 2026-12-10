@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { logoutAction } from "@/app/admin/actions";
 import { PublishingNotice } from "@/components/admin/cms-notices";
+import { SecurityNotices } from "@/components/admin/security-notices";
 import { requireAdmin } from "@/lib/admin/auth";
+import { probeLoginLimiter } from "@/lib/admin/login-limiter";
+import { cmsAdminClient } from "@/lib/cms/server";
+import { trustedNetworks } from "@/lib/security/public-write";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -14,8 +18,16 @@ const sections: readonly { name: string; href?: string }[] = [
   { name: "Files", href: "/admin/files" },
   { name: "Gallery", href: "/admin/gallery" },
   { name: "Team", href: "/admin/team" },
+  { name: "Sponsors & Partners", href: "/admin/sponsors" },
+  { name: "Emergency Contacts", href: "/admin/emergency-contacts" },
+  { name: "Leaderboard", href: "/admin/leaderboard" },
+  { name: "Help Desk", href: "/admin/help-desk" },
+  { name: "Feedback", href: "/admin/feedback" },
+  { name: "Certificates", href: "/admin/certificates" },
+  { name: "Lost & Found", href: "/admin/lost-found" },
   { name: "Festival Settings", href: "/admin/settings" },
   { name: "Contact / Footer", href: "/admin/settings#contact" },
+  { name: "Data retention", href: "/admin/retention" },
   { name: "Settings" },
 ];
 
@@ -25,6 +37,8 @@ const tile =
 /** Admin dashboard (Phase 10.1, Events editor since 10.3). */
 export default async function AdminDashboardPage() {
   await requireAdmin();
+  const limiter = await probeLoginLimiter({ client: () => cmsAdminClient().client });
+  const trusted = trustedNetworks();
 
   return (
     <div>
@@ -41,11 +55,14 @@ export default async function AdminDashboardPage() {
       </div>
       <p className="mt-2 type-body text-fg-secondary">Signed in as the festival administrator.</p>
       <PublishingNotice />
+      <SecurityNotices limiter={limiter} trustedInvalid={trusted.status === "invalid"} />
 
       <h2 className="mt-10 type-title text-fg">Content sections</h2>
       <p className="mt-1 type-body-sm text-fg-muted">
         Events (with their images and guidelines PDFs), Files and the festival settings (schedule,
-        Cultural Night, contact, social links, taglines), Gallery and Team can be managed now.
+        Cultural Night, contact, social links, taglines), Gallery, Team, Sponsors &amp; Partners,
+        Emergency Contacts, the Leaderboard, Help Desk requests, Feedback, Certificates and Lost
+        &amp; Found can be managed now.
       </p>
       <ul className="mt-4 grid gap-3 sm:grid-cols-2">
         {sections.map(({ name, href }) => (

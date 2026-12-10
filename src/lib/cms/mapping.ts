@@ -70,6 +70,8 @@ export function recordToDetails(
     registrationLink: some(record.registration_url),
     registrationDeadline: some(record.registration_deadline),
     status: record.registration_status === "not-open" ? undefined : record.registration_status,
+    startsAt: some(record.starts_at),
+    endsAt: some(record.ends_at),
     coordinators: coordinators.length ? coordinators : undefined,
   };
 

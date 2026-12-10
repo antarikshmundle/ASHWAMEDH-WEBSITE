@@ -1,5 +1,6 @@
 import { buildEvent } from "@/data/events/build";
 import { contactHref } from "@/lib/contact";
+import { istLocalToIso, istYear, isoToIstLocal } from "@/lib/format-ist";
 import { pdfHref, registrationHref } from "@/lib/safe-url";
 import type {
   ContentSource,
@@ -59,10 +60,65 @@ export interface EventFormValues {
   registrationStatus: string;
   registrationUrl: string;
   registrationDeadline: string;
+  /**
+   * Structured start / end as IST `datetime-local` values ("2027-02-10T09:30"); "" = not set
+   * (Phase 0). Optional so that older callers keep working; missing counts as "".
+   */
+  startsAt?: string;
+  endsAt?: string;
   sourceKind: string;
   sourceReference: string;
   sourceDate: string;
   coordinators: CoordinatorValues[];
+}
+
+/**
+ * Structured timestamps may lie from the start of last year to the end of the year after next,
+ * counted from "today" in IST — never a fixed calendar range.
+ */
+export const TIMESTAMP_YEARS = { before: 1, after: 3 } as const;
+
+/**
+ * Parses and validates one IST `datetime-local` value. Returns the ISO value (+05:30), null when
+ * empty, or records an error.
+ */
+export function validateIstTimestamp(
+  raw: string | undefined,
+  field: string,
+  errors: FieldErrors,
+  today: Date,
+): string | null {
+  const value = (raw ?? "").trim();
+  if (!value) return null;
+  const iso = istLocalToIso(value);
+  if (!iso) {
+    errors[field] = "Enter a date and time (IST).";
+    return null;
+  }
+  const first = istYear(today) - TIMESTAMP_YEARS.before;
+  const last = istYear(today) + TIMESTAMP_YEARS.after;
+  const year = Number(iso.slice(0, 4));
+  if (year < first || year > last) {
+    errors[field] = `Use a date between ${first} and ${last}.`;
+    return null;
+  }
+  return iso;
+}
+
+/** Start / end pair: the end needs a start and must be later. Returns [start, end] ISO or null. */
+export function validateIstRange(
+  startRaw: string | undefined,
+  endRaw: string | undefined,
+  fields: { start: string; end: string },
+  errors: FieldErrors,
+  today: Date,
+): [string | null, string | null] {
+  const start = validateIstTimestamp(startRaw, fields.start, errors, today);
+  const end = validateIstTimestamp(endRaw, fields.end, errors, today);
+  if (end && !start && !errors[fields.start]) errors[fields.end] = "Set the start first.";
+  // Both are "+05:30" ISO strings of the same shape, so they compare as text.
+  else if (start && end && end <= start) errors[fields.end] = "The end must be after the start.";
+  return [start, end];
 }
 
 /** Field errors keyed by field name; coordinator fields as `coordinators.<i>.<field>`. */
@@ -83,6 +139,9 @@ export interface EventContentPayload {
   registration_status: RegistrationStatus;
   registration_url: string | null;
   registration_deadline: string | null;
+  /** Always sent, so an explicit null clears the stored value (Phase 0). */
+  starts_at: string | null;
+  ends_at: string | null;
   source_kind: ContentSource["kind"] | null;
   source_reference: string | null;
   source_date: string | null;
@@ -128,6 +187,8 @@ export function parseEventForm(data: FormData): EventFormValues {
     registrationStatus: str(data, "registrationStatus") || "not-open",
     registrationUrl: str(data, "registrationUrl"),
     registrationDeadline: str(data, "registrationDeadline"),
+    startsAt: str(data, "startsAt"),
+    endsAt: str(data, "endsAt"),
     sourceKind: str(data, "sourceKind"),
     sourceReference: str(data, "sourceReference"),
     sourceDate: str(data, "sourceDate"),
@@ -157,6 +218,8 @@ export function recordToFormValues(record: EventContentRecord | null): EventForm
     registrationStatus: record?.registration_status ?? "not-open",
     registrationUrl: record?.registration_url ?? "",
     registrationDeadline: record?.registration_deadline ?? "",
+    startsAt: isoToIstLocal(record?.starts_at),
+    endsAt: isoToIstLocal(record?.ends_at),
     sourceKind: record?.source_kind ?? "",
     sourceReference: record?.source_reference ?? "",
     sourceDate: record?.source_date ?? "",
@@ -241,6 +304,13 @@ export function validateEventForm(
   const time = short("time");
   const venue = short("venue", LIMITS.venue);
   const registrationDeadline = short("registrationDeadline");
+  const [startsAt, endsAt] = validateIstRange(
+    values.startsAt,
+    values.endsAt,
+    { start: "startsAt", end: "endsAt" },
+    errors,
+    today,
+  );
 
   const guidelinesRaw = orNull(values.guidelinesUrl);
   let guidelinesUrl: string | null = null;
@@ -302,6 +372,7 @@ export function validateEventForm(
   const hasContent =
     Boolean(description || rules || eligibility || participation || teamSize || registrationFee) ||
     Boolean(date || time || venue || guidelinesUrl || registrationUrl || registrationDeadline) ||
+    Boolean(startsAt || endsAt) ||
     status !== "not-open" ||
     coordinators.length > 0 ||
     Boolean(options.hasManagedFiles);
@@ -344,6 +415,8 @@ export function validateEventForm(
     registration_status: status!,
     registration_url: registrationUrl,
     registration_deadline: registrationDeadline,
+    starts_at: startsAt,
+    ends_at: endsAt,
     source_kind: source?.kind ?? null,
     source_reference: source?.reference ?? null,
     source_date: source?.date ?? null,

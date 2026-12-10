@@ -1,5 +1,11 @@
 import { eventInventory } from "@/data/events";
-import { STORAGE_EVENT_IMAGES_PATH, STORAGE_GALLERY_PATH, storageOrigin } from "./storage-images";
+import {
+  STORAGE_EVENT_IMAGES_PATH,
+  STORAGE_GALLERY_PATH,
+  STORAGE_LOGOS_PATH,
+  STORAGE_TEAM_PATH,
+  storageOrigin,
+} from "./storage-images";
 
 /**
  * Official event images come from two places, and only these are passed to the image optimizer
@@ -47,5 +53,33 @@ export function galleryImageSrc(
 ): string | null {
   if (!image || !origin) return null;
   const prefix = `${origin}${STORAGE_GALLERY_PATH}`;
+  return image.startsWith(prefix) && STORED_NAME.test(image.slice(prefix.length)) ? image : null;
+}
+
+/**
+ * A published sponsor logo: only the exact Storage URL
+ * `<SUPABASE_URL origin>/storage/v1/object/public/ashwamedh-images/logos/<uuid>.<jpg|png|webp>`,
+ * compared as text. Anything else → `null` (the sponsor is not shown).
+ */
+export function sponsorLogoSrc(
+  image: string | null,
+  origin: string | null = storageOrigin(process.env.SUPABASE_URL),
+): string | null {
+  if (!image || !origin) return null;
+  const prefix = `${origin}${STORAGE_LOGOS_PATH}`;
+  return image.startsWith(prefix) && STORED_NAME.test(image.slice(prefix.length)) ? image : null;
+}
+
+/**
+ * A published profile photo (team directory): only the exact Storage URL
+ * `<SUPABASE_URL origin>/storage/v1/object/public/ashwamedh-images/team/<uuid>.<jpg|png|webp>`,
+ * compared as text. Anything else → `null` (the profile is shown without a photo).
+ */
+export function teamPhotoSrc(
+  image: string | null,
+  origin: string | null = storageOrigin(process.env.SUPABASE_URL),
+): string | null {
+  if (!image || !origin) return null;
+  const prefix = `${origin}${STORAGE_TEAM_PATH}`;
   return image.startsWith(prefix) && STORED_NAME.test(image.slice(prefix.length)) ? image : null;
 }

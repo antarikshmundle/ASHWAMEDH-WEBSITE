@@ -272,3 +272,196 @@
     animation: none;
   }
 }
+
+/*
+ * ---------- Homepage (owner-requested redesign; homepage-only classes) ----------
+ * Hero motion is GSAP (components/home/hero-motion.tsx); the rules here only style the hero and
+ * stage its entrance. The card spotlight below is positioned by components/home/home-motion.tsx.
+ */
+
+/* "2026" in the hero heading: wide-tracked display type with a quiet silver gradient. */
+.hero-year,
+.hero-year-char {
+  background: linear-gradient(180deg, var(--color-fg) 20%, var(--color-fg-muted) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.hero-year {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: clamp(1.5rem, 1.1rem + 1.6vw, 2.5rem);
+  line-height: 1;
+  letter-spacing: 0.5em;
+  margin-right: -0.5em; /* optically re-centre the tracked word */
+}
+
+/*
+ * Hero logo size = the DS-06 rule itself: rendered width × device pixel ratio ≤ 406 px (the native
+ * file width), so the browser only ever scales the artwork down. 2× and denser screens keep 203 px;
+ * lower-density screens get a larger, still-crisp mark. Each step is also capped by the viewport.
+ * The official high-res asset will lift the 2× limit (logos.md, DS-06).
+ */
+.hero-logo-img {
+  display: block;
+  height: auto;
+  width: min(203px, 62vw);
+}
+@media (max-resolution: 1.74dppx), (-webkit-max-device-pixel-ratio: 1.74) {
+  .hero-logo-img {
+    width: min(232px, 66vw);
+  }
+}
+@media (max-resolution: 1.5dppx), (-webkit-max-device-pixel-ratio: 1.5) {
+  .hero-logo-img {
+    width: min(270px, 70vw);
+  }
+}
+@media (max-resolution: 1.25dppx), (-webkit-max-device-pixel-ratio: 1.25) {
+  .hero-logo-img {
+    width: min(324px, 72vw);
+  }
+}
+@media (max-resolution: 1.2dppx), (-webkit-max-device-pixel-ratio: 1.2) {
+  .hero-logo-img {
+    width: min(338px, 72vw);
+  }
+}
+
+/* Tablet (md–lg): leave room for the vertical links beside the mark. */
+@media (48rem <= width < 64rem) {
+  .hero-logo-img {
+    max-width: 36vw;
+  }
+}
+
+/* Blueprint grid: major and minor lines, faded toward the edges. */
+.hero-blueprint {
+  background-image:
+    linear-gradient(to right, rgb(120 150 190 / 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(120 150 190 / 0.07) 1px, transparent 1px),
+    linear-gradient(to right, rgb(120 150 190 / 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(120 150 190 / 0.03) 1px, transparent 1px);
+  background-size:
+    120px 120px,
+    120px 120px,
+    24px 24px,
+    24px 24px;
+  background-position: center top;
+  mask-image: radial-gradient(70% 58% at 50% 40%, black 0%, rgb(0 0 0 / 0.35) 60%, transparent 90%);
+}
+
+/* Drifting particles: tiny, cool, quiet. */
+.hero-particle {
+  position: absolute;
+  border-radius: 9999px;
+  background: var(--color-fg-secondary);
+  box-shadow: 0 0 6px rgb(160 185 220 / 0.5);
+  pointer-events: none;
+}
+
+/* Tagline copy area (OD-07) drawn as a light rule. */
+.hero-rule {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in oklab, var(--brand-ember) 55%, transparent) 50%,
+    transparent
+  );
+}
+
+/* Status CTA ("Coming Soon", OD-12): non-interactive; one sheen passes after the entrance. */
+.hero-status {
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--accent) 14%, transparent),
+    color-mix(in oklab, var(--accent) 3%, transparent)
+  );
+  border: 1px solid color-mix(in oklab, var(--accent) 80%, transparent);
+  box-shadow:
+    0 0 20px color-mix(in oklab, var(--accent) 22%, transparent),
+    inset 0 0 16px color-mix(in oklab, var(--accent) 12%, transparent);
+  overflow: hidden;
+}
+.hero-status-sheen {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 35%,
+    color-mix(in oklab, white 22%, transparent) 50%,
+    transparent 65%
+  );
+  opacity: 0; /* shown only while GSAP sweeps it across once */
+  pointer-events: none;
+}
+
+/* Hero entrance staging: only when scripting runs and motion is allowed. GSAP reveals each piece;
+   if the script never arrives, the fail-safe shows everything after 4 s. Reduced motion and
+   no-JS visitors never see anything hidden. */
+.hero-curtain {
+  display: none;
+}
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  [data-hero] [data-intro] {
+    visibility: hidden;
+    animation: hero-failsafe-show 0s 4s forwards;
+  }
+  .hero-curtain {
+    display: block;
+    animation: hero-failsafe-hide 0s 4s forwards;
+  }
+}
+@keyframes hero-failsafe-show {
+  to {
+    visibility: visible;
+  }
+}
+@keyframes hero-failsafe-hide {
+  to {
+    visibility: hidden;
+  }
+}
+
+/* Card spotlight + edge light (cards with data-spotlight). --px / --py follow the pointer;
+   on keyboard focus the light sits centred. */
+.spotlight::before,
+.spotlight::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 240ms var(--ease-standard);
+  z-index: 2;
+}
+.spotlight::after {
+  background: radial-gradient(
+    260px circle at var(--px, 50%) var(--py, 35%),
+    color-mix(in oklab, var(--accent) 18%, transparent),
+    transparent 70%
+  );
+  mix-blend-mode: screen;
+}
+.spotlight::before {
+  padding: 1px;
+  background: radial-gradient(
+    200px circle at var(--px, 50%) var(--py, 35%),
+    var(--accent),
+    transparent 70%
+  );
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+@media (hover: hover) {
+  .spotlight:hover::before,
+  .spotlight:hover::after {
+    opacity: 1;
+  }
+}
+.spotlight:focus-visible::before,
+.spotlight:focus-visible::after {
+  opacity: 1;
+}
