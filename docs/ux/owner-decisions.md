@@ -91,7 +91,8 @@ placeholder is used instead.
 
 > Historical note (INV-03, 2026-12-10): OD-03 refers to the reference image's Hackathon card; Hackathon
 > is no longer in the 2026 inventory, and the rule (no invented description or team size) applies to
-> every event. OD-02's "Electrical / E&P" department is now labelled **Electrical Engineering**.
+> every event. OD-02's "Electrical / E&P" department is now labelled **Electrical Engineering**, and (INV-04,
+> 2026-12-11) its event is now officially named **TECH-AUCTION** (slug `project-competition` unchanged).
 
 ## Standing imagery rule (D5)
 

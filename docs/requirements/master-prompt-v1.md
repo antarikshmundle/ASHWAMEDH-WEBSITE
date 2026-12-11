@@ -171,7 +171,7 @@ Do NOT invent additional events.
 > `src/data/events/inventory.ts`.
 >
 > **Technomedh** (official form order): Mechanical Engineering — Ultimate Sociotechnocart ·
-> Electrical Engineering — Project Competition · Chemical Engineering — Green-ovation ·
+> Electrical Engineering — TECH-AUCTION (INV-04) · Chemical Engineering — Green-ovation ·
 > Biotechnology — Technical AD-MAD Show · Civil Engineering — Bridge Battle · Computer Technology —
 > Mock Placement · Computer Science Engineering — Blind-C · Information Technology — Zero Code ·
 > Electronics and Telecommunication — Technical Quiz · Electronics and Communication — Bread Board
@@ -183,7 +183,7 @@ Do NOT invent additional events.
 > Painting · Industrial IOT — On Spot Poster Making · Biotechnology — Instant Anecdotes · Chemical
 > Engineering — Sand Art · Aeronautical Engineering — Skit Competition · Electrical Engineering — Mono
 > Acting · Robotics and AI — On Spot Photography · Electronics and Telecommunication — Face Painting ·
-> Computer Technology — Film Making · Electronics and Communication — Sketching
+> Computer Technology — Film Making · Electronics and Communication — PENCIL PLUS (INV-05)
 >
 > **Sports**: Cricket, Football, Basketball, Volleyball, Badminton, Chess, Table Tennis, Long Jump,
 > 100m Running, Carrom, Tug of War (Tug of War added by correction C7.6-5).

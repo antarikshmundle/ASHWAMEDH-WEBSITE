@@ -29,10 +29,13 @@ describe("event inventory (decisions log INV-03)", () => {
     expect(events).toHaveLength(39);
   });
 
-  it("uses official names (OD-01, OD-02)", () => {
+  it("uses official names (OD-01, OD-02 as renamed by INV-04)", () => {
     const names = events.map((e) => e.name);
     expect(names).toContain("Business Ideathon");
-    expect(names).toContain("Project Competition");
+    expect(names).toContain("TECH-AUCTION");
+    expect(names).not.toContain("Project Competition");
+    expect(names).toContain("PENCIL PLUS"); // INV-05
+    expect(names).not.toContain("Sketching");
     expect(names).not.toContain("Ideathon");
     expect(names).not.toContain("Project Exhibition");
   });

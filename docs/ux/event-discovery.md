@@ -62,7 +62,8 @@ Events overview
 
 - The whole card is a link; "View Details" is its visible label (one link per card, not two).
 - Reference card names "Ideathon" and "Project Exhibition" are **not** used — official names "Business
-  Ideathon" and "Project Competition" apply (OD-01, OD-02).
+  Ideathon" and "Project Competition" apply (OD-01, OD-02). "Project Competition" is now officially
+  **TECH-AUCTION** (INV-04, slug unchanged).
 - Sports cards: `department` is `null` because sports are not department events, so the department line is
   omitted. Everything else is identical.
 - The department line is the one approved addition to the reference card (OD-16).

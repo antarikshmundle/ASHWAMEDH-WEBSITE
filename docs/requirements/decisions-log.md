@@ -3,6 +3,15 @@
 Clarifications and corrections from the project owner. These take precedence over
 [master-prompt-v1.md](./master-prompt-v1.md) where they conflict. Newest first.
 
+## 2026-12-11 — Event renames (INV-04, INV-05)
+
+Owner correction. Repository change only; no database change, no seed, no deployment.
+
+| #      | Decision                                                                                                                                                                                                                                                                                                                                                                                          |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| INV-04 | The Technomedh event "Project Competition" (Electrical Engineering) is renamed **TECH-AUCTION** (exact official spelling). Name only: it keeps the slug `project-competition` (same URL, same CMS row and history), its department, vertical and position. Like INV-03d, the slug is a documented exception to the slug rule; no legacy slug is needed. Supersedes the name in OD-02 and INV-03a. |
+| INV-05 | The Cultural event "Sketching" (Electronics and Communication) is renamed **PENCIL PLUS** (exact official spelling). Name only: it keeps the slug `sketching` (same URL, same CMS row and history), its department, vertical and position. A documented exception to the slug rule, like INV-03d and INV-04; no legacy slug is needed. Supersedes the name in INV-03b.                            |
+
 ## 2026-12-10 — Final event inventory (INV-03)
 
 Owner correction from the official 2026-27 registration forms (Technomedh and Cultural). It takes

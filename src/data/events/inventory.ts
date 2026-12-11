@@ -7,10 +7,12 @@ import type { EventIdentity } from "@/types/festival";
  * registration forms; Sports keep their original order. Order drives listing order.
  *
  * Slugs are explicit and permanent, frozen so a name change can never silently change a URL.
- * Unchanged events keep their slugs; two events renamed in place keep theirs (INV-03d):
- * `short-film-making` ("Departmental Short Film Making Competition") and `breadboard-competition`
- * ("Bread Board Competition"). Removed events are simply absent: their CMS rows,
- * revisions and media stay in the database untouched, and their old URLs 404 (no redirects).
+ * Unchanged events keep their slugs; events renamed in place keep theirs (INV-03d, INV-04,
+ * INV-05): `short-film-making` ("Departmental Short Film Making Competition"),
+ * `breadboard-competition` ("Bread Board Competition"), `project-competition` ("TECH-AUCTION")
+ * and `sketching` ("PENCIL PLUS").
+ * Removed events are simply absent: their CMS rows, revisions and media stay in the database
+ * untouched, and their old URLs 404 (no redirects).
  * Only identity lives here. Official details (rules, fees, coordinators…) are added separately once
  * official PDFs/forms exist — never invented here.
  */
@@ -23,7 +25,7 @@ export const eventInventory = [
   },
   {
     slug: "project-competition",
-    name: "Project Competition",
+    name: "TECH-AUCTION",
     category: "technomedh",
     department: "Electrical Engineering",
   },
@@ -154,7 +156,7 @@ export const eventInventory = [
   },
   {
     slug: "sketching",
-    name: "Sketching",
+    name: "PENCIL PLUS",
     category: "cultural",
     department: "Electronics and Communication",
   },

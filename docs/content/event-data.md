@@ -24,9 +24,10 @@ Each event's identity is its **slug**, **official name**, **vertical** and **dep
   generated at runtime, so a name edit can never change a URL by accident.
 - Slug rule (`docs/ux/sitemap-and-routes.md` §3): lowercase kebab-case of the official name, text in
   parentheses dropped, `&` → `and`. Example: "On Spot Poster Making" → `on-spot-poster-making`.
-  Exceptions (INV-03d): an event renamed in place keeps its slug — `short-film-making`
-  ("Departmental Short Film Making Competition") and `breadboard-competition` ("Bread Board
-  Competition"). The identity test lists them explicitly.
+  Exceptions (INV-03d, INV-04, INV-05): an event renamed in place keeps its slug —
+  `short-film-making` ("Departmental Short Film Making Competition"), `breadboard-competition`
+  ("Bread Board Competition"), `project-competition` ("TECH-AUCTION") and `sketching` ("PENCIL
+  PLUS"). The identity test lists them explicitly.
 - `tests/unit/event-identity.test.ts` holds a frozen snapshot of all 39 identities. Any change to the
   inventory fails that test on purpose — update both only for an owner-approved official change.
 
