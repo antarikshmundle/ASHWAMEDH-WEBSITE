@@ -8,7 +8,16 @@ const eslintConfig = defineConfig([
   ...nextTs,
   // Must stay last: turns off stylistic rules that conflict with Prettier.
   prettier,
-  globalIgnores([".next/**", "out/**", "build/**", "coverage/**", "next-env.d.ts"]),
+  globalIgnores([
+    ".next/**",
+    "out/**",
+    "build/**",
+    "coverage/**",
+    "next-env.d.ts",
+    // Cloudflare (OpenNext) build output and Wrangler local state.
+    ".open-next/**",
+    ".wrangler/**",
+  ]),
 ]);
 
 export default eslintConfig;

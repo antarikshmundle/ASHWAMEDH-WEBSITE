@@ -1,0 +1,16 @@
+{
+  // Cloudflare Workers config for the OpenNext adapter (@opennextjs/cloudflare).
+  // Minimal setup: no R2 incremental cache, no IMAGES binding, no self-reference service yet.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ashwamedh-web",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-07",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS",
+  },
+  "observability": {
+    "enabled": true,
+  },
+}

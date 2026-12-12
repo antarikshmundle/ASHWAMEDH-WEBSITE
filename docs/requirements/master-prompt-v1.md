@@ -166,6 +166,31 @@ These are currently known events.
 
 Do NOT invent additional events.
 
+> **Current inventory (decisions log INV-03, 2026-12-10): 39 events — 14 Technomedh, 14 Cultural,
+> 11 Sports.** It supersedes the original v1.0 list further below. Source of truth in code:
+> `src/data/events/inventory.ts`.
+>
+> **Technomedh** (official form order): Mechanical Engineering — Ultimate Sociotechnocart ·
+> Electrical Engineering — TECH-AUCTION (INV-04) · Chemical Engineering — Green-ovation ·
+> Biotechnology — Technical AD-MAD Show · Civil Engineering — Bridge Battle · Computer Technology —
+> Mock Placement · Computer Science Engineering — Blind-C · Information Technology — Zero Code ·
+> Electronics and Telecommunication — Technical Quiz · Electronics and Communication — Bread Board
+> Competition · Industrial IOT — Business Ideathon · Robotics and AI — Robo-Craft · AI & DS —
+> Departmental Short Film Making Competition · Aeronautical Engineering — Rocketry
+>
+> **Cultural** (official form order): AI & DS — Extempore · Information Technology — Tattoo Making ·
+> Computer Science Engineering — Mime · Civil Engineering — Mimicry · Mechanical Engineering — On Spot
+> Painting · Industrial IOT — On Spot Poster Making · Biotechnology — Instant Anecdotes · Chemical
+> Engineering — Sand Art · Aeronautical Engineering — Skit Competition · Electrical Engineering — Mono
+> Acting · Robotics and AI — On Spot Photography · Electronics and Telecommunication — Face Painting ·
+> Computer Technology — Film Making · Electronics and Communication — PENCIL PLUS (INV-05)
+>
+> **Sports**: Cricket, Football, Basketball, Volleyball, Badminton, Chess, Table Tennis, Long Jump,
+> 100m Running, Carrom, Tug of War (Tug of War added by correction C7.6-5).
+
+ORIGINAL v1.0 LIST — HISTORICAL, SUPERSEDED (INV-01, INV-03). Kept unchanged for the record; do not
+use it as the current inventory.
+
 -------------------------------
 TECHNOMEDH
 -------------------------------

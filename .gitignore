@@ -36,7 +36,14 @@ yarn-error.log*
 # vercel
 .vercel
 
+# cloudflare (OpenNext build output, Wrangler local state)
+/.open-next/
+/.wrangler/
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts
 !.env.example
+
+# Supabase CLI local state (project ref, CLI version cache) — never commit
+supabase/.temp/

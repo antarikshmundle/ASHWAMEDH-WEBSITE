@@ -3,7 +3,7 @@
 Official website of **ASHWAMEDH 2026** — the flagship annual college festival of
 **Priyadarshini College of Engineering (PCE), Nagpur**.
 
-> Status: **Phase 0 — Project Foundation.** No UI has been implemented yet.
+> Status: **Phases 0, 2, 3 locked · Phase 4 — High-fidelity UI (in review).** Official event content is still TBA.
 
 ## Requirements
 
@@ -20,22 +20,35 @@ npm run dev                  # http://localhost:3000
 
 ## Scripts
 
-| Script                            | What it does                            |
-| --------------------------------- | --------------------------------------- |
-| `npm run dev`                     | Start the dev server                    |
-| `npm run build`                   | Production build                        |
-| `npm run start`                   | Serve the production build              |
-| `npm run lint` / `lint:fix`       | ESLint                                  |
-| `npm run typecheck`               | TypeScript (strict)                     |
-| `npm run format` / `format:check` | Prettier (with Tailwind class sorting)  |
-| `npm run test` / `test:watch`     | Vitest                                  |
-| `npm run check`                   | typecheck + lint + format check + tests |
+| Script                            | What it does                                           |
+| --------------------------------- | ------------------------------------------------------ |
+| `npm run dev`                     | Start the dev server                                   |
+| `npm run build`                   | Production build                                       |
+| `npm run start`                   | Serve the production build                             |
+| `npm run lint` / `lint:fix`       | ESLint                                                 |
+| `npm run typecheck`               | TypeScript (strict)                                    |
+| `npm run format` / `format:check` | Prettier (with Tailwind class sorting)                 |
+| `npm run test` / `test:watch`     | Vitest                                                 |
+| `npm run check`                   | typecheck + lint + format check + tests                |
+| `npm run admin:hash`              | Hash the admin password for `ADMIN_PASSWORD_HASH`      |
+| `npm run cms:seed`                | Seed the CMS database from the repository (idempotent) |
+| `npm run test:supabase`           | Live Supabase checks (needs credentials)               |
 
 ## Environment
 
-| Variable               | Required | Description                                                                                               |
-| ---------------------- | -------- | --------------------------------------------------------------------------------------------------------- |
-| `NEXT_PUBLIC_SITE_URL` | No       | Public base URL (no trailing slash). Defaults to `http://localhost:3000`. Hosting/domain not yet decided. |
+| Variable               | Required     | Description                                                                                               |
+| ---------------------- | ------------ | --------------------------------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_SITE_URL` | No           | Public base URL (no trailing slash). Defaults to `http://localhost:3000`. Hosting/domain not yet decided. |
+| `ADMIN_USERNAME`       | For `/admin` | Admin sign-in name. Server-only.                                                                          |
+| `ADMIN_PASSWORD_HASH`  | For `/admin` | scrypt hash from `npm run admin:hash` — never the password. Server-only.                                  |
+| `ADMIN_SESSION_SECRET` | For `/admin` | ≥ 32 random characters; signs admin sessions. Server-only.                                                |
+
+| `CMS_CONTENT_SOURCE` | No | `repository` (default) or `database` (Supabase). |
+| `SUPABASE_URL` | For `database` | Supabase project URL. Server-only. |
+| `SUPABASE_SERVICE_ROLE_KEY` | For `database` | Service-role key. Server-only — never `NEXT_PUBLIC_`. |
+
+Without the three admin variables the public site works normally and `/admin` sign-in is disabled.
+See [docs/architecture/admin-cms.md](docs/architecture/admin-cms.md).
 
 Never commit `.env.local` or any secrets.
 
@@ -58,8 +71,11 @@ tests/           unit (Vitest) and e2e
 - [Master project prompt](docs/requirements/master-prompt-v1.md) — full specification
 - [Decisions log](docs/requirements/decisions-log.md) — owner corrections (take precedence)
 - [Architecture overview](docs/architecture/overview.md)
+- [UX / information architecture (Phase 2)](docs/ux/README.md) — sitemap, navigation, flows, states
+- [Owner decisions register](docs/ux/owner-decisions.md)
+- [Design system (Phase 3)](docs/design-system/README.md) — colours, type, layout, components, logos, motion
 - [Official content status](docs/content/README.md)
-- [Locked UI/UX reference](docs/ux/reference/)
+- [Locked UI/UX reference](docs/ux/reference/ashwamedh-final-ui-reference.jpg)
 
 ## Content rules
 
