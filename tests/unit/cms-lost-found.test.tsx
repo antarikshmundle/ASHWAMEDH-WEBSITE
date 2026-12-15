@@ -130,26 +130,32 @@ describe("validation", () => {
       publicTitle: "Black wallet",
       publicLocation: "Main auditorium",
       publicDescription: "",
-      category: "bags-wallets",
-      itemDate: "2026-12-09",
     };
-    expect(validateApproval(ok, NOW)).toMatchObject({
+    expect(validateApproval(ok)).toMatchObject({
       ok: true,
       payload: { public_title: "Black wallet", public_description: null },
     });
+    // The reporter's category and date are never part of the listing payload (immutable report
+    // data): extra fields sent by a client are ignored, not written.
+    const withReportFields = validateApproval({ ...ok, category: "keys", itemDate: "2026-12-01" });
+    expect(withReportFields.ok && Object.keys(withReportFields.payload).sort()).toEqual([
+      "public_description",
+      "public_location",
+      "public_title",
+    ]);
     for (const [field, value] of [
       ["publicTitle", "Wallet of asha@example.com"],
       ["publicDescription", "Call 98765 43210"],
       ["publicDescription", "Roll no 2023-CS-1234567"],
       ["publicLocation", "see www.example.com"],
     ] as const) {
-      const r = validateApproval({ ...ok, [field]: value }, NOW);
+      const r = validateApproval({ ...ok, [field]: value });
       expect(!r.ok && r.errors[field], value).toMatch(
         /Remove .* the listing is public|do not include links/,
       );
     }
     expect(personalInfoIn("Blue bottle, 750 ml")).toBeNull();
-    const missing = validateApproval({ ...ok, publicTitle: "", publicLocation: "" }, NOW);
+    const missing = validateApproval({ ...ok, publicTitle: "", publicLocation: "" });
     expect(Object.keys(!missing.ok ? missing.errors : {}).sort()).toEqual([
       "publicLocation",
       "publicTitle",
@@ -643,8 +649,6 @@ describe("admin services and actions", () => {
     publicTitle: "Black wallet",
     publicLocation: "Main auditorium",
     publicDescription: "",
-    category: "bags-wallets",
-    itemDate: "2026-12-09",
   };
 
   it("every action and service needs the admin session; nothing read or written without it", async () => {
@@ -675,27 +679,30 @@ describe("admin services and actions", () => {
   it("approve: validated (personal data refused, nothing sent), version-checked, refreshes the page", async () => {
     const svc = await import("@/lib/cms/lost-found");
     expect(
-      await svc.approveLostFoundItem(
-        U(1),
-        "v1",
-        { ...LISTING, publicDescription: "Call 9876543210" },
-        NOW,
-      ),
+      await svc.approveLostFoundItem(U(1), "v1", {
+        ...LISTING,
+        publicDescription: "Call 9876543210",
+      }),
     ).toMatchObject({ reason: "invalid", errors: { publicDescription: expect.any(String) } });
     expect(calls).toEqual([]);
     respond = () => ({ data: [{ id: U(1) }], error: null });
-    expect(await svc.approveLostFoundItem(U(1), "v1", LISTING, NOW)).toEqual({ ok: true });
+    // Category / date sent along (an old form, a crafted request) are never written.
+    expect(
+      await svc.approveLostFoundItem(U(1), "v1", {
+        ...LISTING,
+        category: "keys",
+        itemDate: "2026-12-01",
+      }),
+    ).toEqual({ ok: true });
+    expect(calls.at(-1)!.payload).toEqual({
+      moderation: "approved",
+      public_title: "Black wallet",
+      public_location: "Main auditorium",
+      public_description: null,
+    });
     expect(calls.at(-1)).toMatchObject({
       table: "lost_found_items",
       op: "update",
-      payload: {
-        moderation: "approved",
-        public_title: "Black wallet",
-        public_location: "Main auditorium",
-        public_description: null,
-        category: "bags-wallets",
-        item_date: "2026-12-09",
-      },
       filters: [
         ["eq", "id", U(1)],
         ["eq", "updated_at", "v1"],
@@ -703,7 +710,7 @@ describe("admin services and actions", () => {
     });
     expect(updateTag).toHaveBeenCalledWith("cms:lost-found");
     respond = () => ({ data: [], error: null });
-    expect(await svc.approveLostFoundItem(U(1), "old", LISTING, NOW)).toMatchObject({
+    expect(await svc.approveLostFoundItem(U(1), "old", LISTING)).toMatchObject({
       reason: "conflict",
     });
   });
@@ -719,14 +726,13 @@ describe("admin services and actions", () => {
       error: expect.stringContaining("A handover is final"),
     });
     respond = refuse(
-      'duplicate key value violates unique constraint "lost_found_claims_one_handover"',
+      'duplicate key value violates unique constraint "lost_found_claims_one_active"',
       "23505",
     );
-    expect(
-      await svc.updateLostFoundClaim(U(2), "v", { status: "handed-over", note: "" }),
-    ).toMatchObject({
-      error: expect.stringContaining("already been handed over"),
-    });
+    for (const status of ["verified", "handed-over"])
+      expect(await svc.updateLostFoundClaim(U(2), "v", { status, note: "" })).toMatchObject({
+        error: expect.stringContaining("already verified or handed over"),
+      });
     respond = refuse('violates check constraint "lost_found_items_public"', "23514");
     expect(await svc.setLostFoundStatus(U(1), "v", "open")).toMatchObject({
       error: expect.stringContaining("public title"),

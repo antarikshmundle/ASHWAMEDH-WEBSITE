@@ -414,8 +414,9 @@ function refusal(error: DbError): string {
     return "What the reporter or claimant submitted cannot be changed.";
   if (text.includes("lost_found_items_public"))
     return "Write a public title and an approximate location before approving.";
-  if (error.code === "23505" && text.includes("one_handover"))
-    return "This item has already been handed over to someone else.";
+  // At most one verified or handed-over claim per item (lost_found_claims_one_active).
+  if (error.code === "23505" && text.includes("one_active"))
+    return "Another claim for this item is already verified or handed over. Reject it first.";
   console.error(`[lost-found] an admin change failed (${error.code ?? "no code"})`);
   return FAILED;
 }
@@ -438,16 +439,15 @@ async function versioned(
 
 const validRecord = (id: string, version: string) => UUID.test(id) && !!version;
 
-/** Approve (or, when already approved, update) the public listing text. */
+/** Approve (or, when already approved, update) the public listing text (never the report itself). */
 export async function approveLostFoundItem(
   id: string,
   version: string,
   values: Record<string, unknown>,
-  today: Date = new Date(),
 ): Promise<CollectionOutcome> {
   await requireAdmin();
   if (!validRecord(id, version)) return NOT_VALID();
-  const checked = validateApproval(values, today);
+  const checked = validateApproval(values);
   if (!checked.ok) return invalid(checked.errors);
   return versioned(CMS_TABLES.lostFoundItems, id, version, {
     update: { ...checked.payload, moderation: "approved" },

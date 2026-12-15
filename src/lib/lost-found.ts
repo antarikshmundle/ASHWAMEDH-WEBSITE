@@ -278,15 +278,14 @@ export interface ApprovalPayload {
   public_title: string;
   public_location: string;
   public_description: string | null;
-  category: LostFoundCategory;
-  item_date: string;
 }
 
-/** The public listing text an administrator approves. Checked for personal information. */
-export function validateApproval(
-  values: Record<string, unknown>,
-  today: Date = new Date(),
-): Checked<ApprovalPayload> {
+/**
+ * The public listing text an administrator approves. Checked for personal information. The
+ * reporter's category and date are listed as submitted: like everything else the reporter sent,
+ * they cannot be changed (the database refuses it).
+ */
+export function validateApproval(values: Record<string, unknown>): Checked<ApprovalPayload> {
   const errors: FieldErrors = {};
   const L = LOST_FOUND_LIMITS;
   const pii = (key: string, value: string) => {
@@ -320,11 +319,6 @@ export function validateApproval(
   if (descriptionText.length > L.publicDescription)
     errors.publicDescription = `At most ${L.publicDescription} characters.`;
   else pii("publicDescription", descriptionText);
-  const category = cleanLine(values.category);
-  if (!isLostFoundCategory(category)) errors.category = "Choose a category.";
-  const date = cleanLine(values.itemDate);
-  const dateError = checkItemDate(date, today);
-  if (dateError) errors.itemDate = dateError;
   if (Object.keys(errors).length) return { ok: false, errors };
   return {
     ok: true,
@@ -332,8 +326,6 @@ export function validateApproval(
       public_title: title,
       public_location: location,
       public_description: descriptionText || null,
-      category: category as LostFoundCategory,
-      item_date: date,
     },
   };
 }

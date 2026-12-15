@@ -23,7 +23,6 @@ import {
   CLAIM_STATUSES,
   CLAIM_TRANSITIONS,
   ITEM_STATUSES,
-  LOST_FOUND_CATEGORIES,
   LOST_FOUND_LIMITS,
   MODERATION_STATES,
   REPORT_TYPES,
@@ -369,24 +368,10 @@ function ItemCard({ item: i }: { item: AdminLostFoundItemView }) {
           error={listing.errors.publicDescription}
           hint={`At most ${LOST_FOUND_LIMITS.publicDescription} characters. Keep identifying details back for claim checks.`}
         />
-        <div className="grid gap-4 sm:grid-cols-2">
-          <SelectField
-            id={`${prefix}-cat`}
-            name="category"
-            label="Category"
-            options={LOST_FOUND_CATEGORIES}
-            defaultValue={i.category}
-            error={listing.errors.category}
-          />
-          <TextField
-            id={`${prefix}-date`}
-            name="itemDate"
-            type="date"
-            label="Date (approximate)"
-            defaultValue={i.itemDate}
-            error={listing.errors.itemDate}
-          />
-        </div>
+        <p className="type-meta text-fg-muted">
+          Listed with the reporter’s category ({lostFoundCategoryLabel(i.category)}) and date (
+          {i.itemDate}). What the reporter submitted cannot be changed.
+        </p>
         <div className="flex flex-wrap items-center gap-4" aria-live="polite">
           <button type="submit" disabled={listing.pending} className={primaryButton}>
             {approved ? "Save public listing" : "Approve and list publicly"}

@@ -14,12 +14,15 @@
 --
 -- Rules the database enforces (the app checks them too):
 --   * A new report is always pending / open with no public text; a new claim is always "new".
---   * What a reporter or claimant submitted can never be changed afterwards (trigger).
+--   * What a reporter or claimant submitted can never be changed afterwards (trigger) — including the
+--     report's category and date.
 --   * Approved ⇒ a public title and an approximate public location exist (check).
 --   * Claims only for approved, not yet returned items. Claim lifecycle:
 --       new → verified | rejected,  verified → handed-over | rejected,  rejected → new,
---       handed-over is final; at most one handed-over claim per item.
---     Verifying a claim marks an open item "claimed"; a handover marks it "returned".
+--       handed-over is final; at most ONE verified or handed-over claim per item (partial unique
+--       index; a rejected claim leaves it and may be reopened as new, then verified again).
+--     Verifying a claim marks an open item "claimed"; a handover marks it "returned"; rejecting or
+--     deleting the verified claim marks a "claimed" item "open" again (never a returned one).
 --   * approved_at / handed_over_at are set by the database.
 --
 -- No photos: the only storage buckets that serve files are public-read (LF-10).
@@ -121,6 +124,8 @@ begin
   end if;
   if new.reference is distinct from old.reference
     or new.report_type is distinct from old.report_type
+    or new.category is distinct from old.category
+    or new.item_date is distinct from old.item_date
     or new.title is distinct from old.title
     or new.location is distinct from old.location
     or new.description is distinct from old.description
@@ -185,8 +190,13 @@ create table public.lost_found_claims (
   constraint lost_found_claims_handed_over check ((status = 'handed-over') = (handed_over_at is not null))
 );
 create index lost_found_claims_item on public.lost_found_claims (item_id, created_at);
-create unique index lost_found_claims_one_handover on public.lost_found_claims (item_id)
-  where status = 'handed-over';
+-- At most one ACTIVE claim per item: one verified (being checked / awaiting handover) or handed-over
+-- claim. A verified claim becomes handed-over without leaving the set, so this also means at most one
+-- handover. New and rejected claims are outside it, so a rejected claim can be reopened (rejected →
+-- new) freely; verifying it again is refused while another claim is active. Under concurrency the
+-- index is the final arbiter: a second verification waits for, then fails against, the first.
+create unique index lost_found_claims_one_active on public.lost_found_claims (item_id)
+  where status in ('verified', 'handed-over');
 
 create or replace function public.cms_lost_found_claim_guard()
 returns trigger
@@ -243,7 +253,14 @@ create trigger lost_found_claims_touch
   before update on public.lost_found_claims
   for each row execute function public.cms_touch_updated_at();
 
--- A verified claim marks an open item "claimed"; a handover marks it "returned".
+-- A verified claim marks an open item "claimed"; a handover marks it "returned"; rejecting the
+-- verified claim marks a "claimed" item "open" again — only while no other claim for the item is
+-- verified or handed over, and never a "returned" item (a manual status set by the admin is kept
+-- unless it is "claimed"). Deleting a verified claim does the same as rejecting it. The item row is
+-- locked first, so claim changes on one item are serialized: the open / claimed decision always sees
+-- the other claims' committed state. When a claim goes because its ITEM is being deleted (admin
+-- delete, retention purge: ON DELETE CASCADE), the item row is already gone in this transaction, so
+-- nothing is locked or updated.
 create or replace function public.cms_lost_found_claim_apply()
 returns trigger
 language plpgsql
@@ -251,19 +268,43 @@ security invoker
 set search_path = ''
 as $$
 begin
+  if tg_op = 'DELETE' then
+    if old.status <> 'verified' then
+      return null;
+    end if;
+    perform 1 from public.lost_found_items where id = old.item_id for update;
+    update public.lost_found_items i set status = 'open'
+     where i.id = old.item_id and i.status = 'claimed'
+       and not exists (
+         select 1 from public.lost_found_claims c
+          where c.item_id = old.item_id and c.id <> old.id
+            and c.status in ('verified', 'handed-over'));
+    return null;
+  end if;
+  if new.status is not distinct from old.status then
+    return null;
+  end if;
+  perform 1 from public.lost_found_items where id = new.item_id for update;
   if new.status = 'verified' and old.status <> 'verified' then
     update public.lost_found_items set status = 'claimed'
      where id = new.item_id and status = 'open';
   elsif new.status = 'handed-over' and old.status <> 'handed-over' then
     update public.lost_found_items set status = 'returned'
      where id = new.item_id and status <> 'returned';
+  elsif old.status = 'verified' and new.status = 'rejected' then
+    update public.lost_found_items i set status = 'open'
+     where i.id = new.item_id and i.status = 'claimed'
+       and not exists (
+         select 1 from public.lost_found_claims c
+          where c.item_id = new.item_id and c.id <> new.id
+            and c.status in ('verified', 'handed-over'));
   end if;
   return null;
 end;
 $$;
 
 create trigger lost_found_claims_apply
-  after update of status on public.lost_found_claims
+  after update of status or delete on public.lost_found_claims
   for each row execute function public.cms_lost_found_claim_apply();
 
 -- ---------- audit trail (trigger-written, no personal data) ----------

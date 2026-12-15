@@ -37,8 +37,6 @@ export async function approveLostFoundItemAction(
     publicTitle: text(input?.publicTitle),
     publicLocation: text(input?.publicLocation),
     publicDescription: text(input?.publicDescription),
-    category: text(input?.category),
-    itemDate: text(input?.itemDate),
   });
 }
 
