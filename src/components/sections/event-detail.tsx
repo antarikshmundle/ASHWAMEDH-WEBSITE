@@ -27,12 +27,22 @@ import {
   registrationState,
 } from "@/lib/display";
 import type { EventRecord } from "@/types/festival";
+import type { PublicEventWinners } from "@/lib/cms/results";
+import { EventWinners } from "@/components/sections/results/event-winners";
 
 /**
  * Reusable event-detail template (reference panel 05, docs/ux/event-discovery.md §7).
  * Every field renders from data; unknown values show TBA / Coming Soon in place.
+ * `winners`: this event's published, active results (R2-6) — rendered immediately below the tabs,
+ * and nothing at all when there are none.
  */
-export function EventDetail({ event }: { event: EventRecord }) {
+export function EventDetail({
+  event,
+  winners = [],
+}: {
+  event: EventRecord;
+  winners?: PublicEventWinners[string];
+}) {
   const vertical = getVertical(event.category);
   const registration = registrationState(event);
   const pdf = pdfState(event.pdf);
@@ -210,6 +220,11 @@ export function EventDetail({ event }: { event: EventRecord }) {
               },
             ]}
           />
+          {winners.length > 0 && (
+            <div className="mt-8">
+              <EventWinners winners={winners} />
+            </div>
+          )}
         </section>
       </div>
 

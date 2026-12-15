@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import { Trophy } from "lucide-react";
+import { unstable_rethrow } from "next/navigation";
 import { ComingSoonPanel } from "@/components/sections/coming-soon-panel";
-import { LeaderboardBoard } from "@/components/sections/leaderboard-board";
 import { PageHeader } from "@/components/sections/page-header";
-import { loadLeaderboard, type PublicLeaderboard } from "@/lib/cms/leaderboard";
-import { formatIstInstant, parseInstant } from "@/lib/countdown";
+import { DanceResults } from "@/components/sections/results/dance-results";
+import { TrophyBoard } from "@/components/sections/results/trophy-board";
+import { WinnerOnlyCard } from "@/components/sections/results/winner-only-card";
+import { loadPublicLeaderboardResults, type PublicLeaderboardResults } from "@/lib/cms/results";
 import { placeholders } from "@/lib/display";
+import { EVENT_POINT_TROPHIES, WINNER_ONLY_TROPHIES } from "@/lib/trophies";
 
 export const metadata: Metadata = {
   title: "Leaderboard",
@@ -13,21 +16,42 @@ export const metadata: Metadata = {
   alternates: { canonical: "/leaderboard" },
 };
 
+/** Whether anything at all has been published (otherwise the empty state is shown). */
+function hasPublishedResults(data: PublicLeaderboardResults): boolean {
+  const boards = EVENT_POINT_TROPHIES.some(
+    (t) =>
+      data.boards[t].outcome.kind !== "no-result" ||
+      data.boards[t].standings.some((s) => s.points > 0),
+  );
+  const dance =
+    data.dance.visible &&
+    (data.dance.placings.length > 0 ||
+      data.dance.outcome.kind !== "no-result" ||
+      (data.dance.standings ?? []).some((s) => s.points > 0));
+  const winnerOnly = WINNER_ONLY_TROPHIES.some((t) => data.winnerOnly[t] !== null);
+  return boards || dance || winnerOnly;
+}
+
 /**
- * Leaderboard (Feature 4): published results only, while the admin keeps the page visible. Ranks
- * are calculated from the points. Hidden / not set up → a notice; nothing published → empty state;
- * read error → an error notice (never stale or invented results). Loading: loading.tsx.
+ * Leaderboard — the canonical public Results & Trophy page (R2-6; there is no /results). Data comes
+ * only from loadPublicLeaderboardResults(): published, active, valid records, while the admin keeps
+ * "Public leaderboard" ON. Board order follows TROPHIES (Technomedh, Cultural Events, Cultural
+ * Dance, Sports), then the winner-only trophies. Dance appears only while Dance Results Visibility
+ * is ON; its points table only while the Dance Points System is ON. Hidden / not set up → a notice;
+ * nothing published → empty state; read error → an error notice (never stale or invented
+ * results). Loading: loading.tsx.
  */
 export default async function LeaderboardPage() {
-  let data: PublicLeaderboard | null = null;
+  let data: PublicLeaderboardResults | null = null;
   let failed = false;
   try {
-    data = await loadLeaderboard();
+    data = await loadPublicLeaderboardResults();
   } catch (error) {
+    // Next.js control-flow errors are rethrown; only a loader / database error shows the notice.
+    unstable_rethrow(error);
     console.error(`[cms] reading the leaderboard failed: ${(error as Error).message}`);
     failed = true;
   }
-  const updated = data?.lastUpdated ? parseInstant(data.lastUpdated) : null;
   const icon = <Trophy aria-hidden strokeWidth={1.5} className="size-5 text-fg-muted" />;
   return (
     <>
@@ -42,21 +66,24 @@ export default async function LeaderboardPage() {
           </p>
         ) : !data ? (
           <ComingSoonPanel icon={icon}>{placeholders.leaderboard}</ComingSoonPanel>
-        ) : data.results.length === 0 ? (
+        ) : !hasPublishedResults(data) ? (
           <ComingSoonPanel icon={icon}>{placeholders.leaderboardEmpty}</ComingSoonPanel>
         ) : (
-          <>
-            {updated !== null && (
-              <p className="mb-6 text-center type-meta text-fg-muted">
-                Results last updated {formatIstInstant(updated)}
-              </p>
-            )}
-            <LeaderboardBoard
-              entrants={data.entrants}
-              results={data.results}
-              events={data.events}
-            />
-          </>
+          <div className="flex flex-col gap-12 lg:gap-16">
+            <TrophyBoard trophy="technomedh" board={data.boards.technomedh} />
+            <TrophyBoard trophy="cultural-events" board={data.boards["cultural-events"]} />
+            <DanceResults dance={data.dance} />
+            <TrophyBoard trophy="sports" board={data.boards.sports} />
+            <div className="grid gap-4 sm:grid-cols-2">
+              {WINNER_ONLY_TROPHIES.map((trophy) => (
+                <WinnerOnlyCard
+                  key={trophy}
+                  trophy={trophy}
+                  departmentId={data.winnerOnly[trophy]}
+                />
+              ))}
+            </div>
+          </div>
         )}
       </div>
     </>

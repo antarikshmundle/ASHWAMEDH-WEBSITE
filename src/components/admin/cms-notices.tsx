@@ -1,4 +1,4 @@
-import { contentSourceMode } from "@/lib/cms/config";
+import { contentSourceMode, isLocalMemoryMode } from "@/lib/cms/config";
 
 export { formatIst as formatSavedAt } from "@/lib/format-ist";
 
@@ -10,10 +10,21 @@ export { formatIst as formatSavedAt } from "@/lib/format-ist";
 export function PublishingNotice() {
   let mode: string;
   try {
-    mode = contentSourceMode();
+    mode = isLocalMemoryMode() ? "local-memory" : contentSourceMode();
   } catch {
     mode = "invalid";
   }
+  if (mode === "local-memory")
+    return (
+      <p
+        role="note"
+        className="mt-6 rounded-md border border-line-strong bg-surface-2 px-4 py-3 type-body-sm text-fg"
+      >
+        Local development database (<code>CMS_CONTENT_SOURCE=local-memory</code>): changes are kept
+        in memory only and are lost when the dev server stops. Supabase is not contacted and the
+        public site is not affected.
+      </p>
+    );
   if (mode === "database") return null;
   return (
     <p

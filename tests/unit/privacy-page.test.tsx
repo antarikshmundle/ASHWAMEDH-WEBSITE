@@ -29,6 +29,8 @@ describe("privacy notice (Phase 0)", () => {
     const out = html(await SiteFooter());
     expect(out).toContain('aria-label="Legal"');
     expect(out).toContain('href="/privacy"');
+    // Repository mode: the Results leaderboard is not public, so no footer link (R2-6, fails safe).
+    expect(out).not.toContain('href="/leaderboard"');
   });
 
   it("the review draft describes IP handling and manual deletion accurately (M3, M4)", () => {

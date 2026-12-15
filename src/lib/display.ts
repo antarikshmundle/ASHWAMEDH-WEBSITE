@@ -40,6 +40,38 @@ export const placeholders = {
     "The privacy notice is being finalised. No form on this website collects personal information until it is published.",
 } as const;
 
+/**
+ * Public Results & Trophy wording (R2-6). Trophy names are NOT here: they come from TROPHY_LABELS
+ * (working labels, U-12 open). Strings under `pendingOwnerWording` depend on owner decisions that are
+ * still open; they are kept together so they can be confirmed or replaced in one place.
+ */
+export const resultsCopy = {
+  notAnnounced: "Result not announced yet.",
+  holder: "Trophy holder",
+  winner: "Winner",
+  nextPlaces: "Next places",
+  standingsCaption: (trophy: string) => `${trophy} — department standings`,
+  dancePointsCaption: "Cultural Dance points — department standings",
+  placings: "Placings",
+  noPlacings: "No placings announced yet.",
+  noPoints: "No points yet",
+  points: (n: number) => `${n} ${n === 1 ? "point" : "points"}`,
+  eventWinners: "Winners",
+  /** Homepage section (U-9) and its link to the canonical /leaderboard page. */
+  homeTitle: "Results & Trophy Winners",
+  viewFullResults: "View Full Results",
+  pendingOwnerWording: {
+    /**
+     * Public text while first place is tied and undecided (U-5, U-15). Wording proposed in the R2 plan
+     * §D; the admin page currently tells the admin the public sees “awaiting decision”.
+     */
+    awaitingConfirmation: "Result awaiting confirmation",
+    tiedBetween: "First place is tied between",
+    /** U-24 OPEN: public wording of a joint award recorded by the admin after a tie. */
+    jointHolders: "Joint trophy holders",
+  },
+} as const;
+
 /** A short factual value, or "TBA". */
 export function fact(value: string | null | undefined): string {
   const trimmed = value?.trim();

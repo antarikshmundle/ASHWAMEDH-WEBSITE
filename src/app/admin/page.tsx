@@ -21,6 +21,7 @@ const sections: readonly { name: string; href?: string }[] = [
   { name: "Sponsors & Partners", href: "/admin/sponsors" },
   { name: "Emergency Contacts", href: "/admin/emergency-contacts" },
   { name: "Leaderboard", href: "/admin/leaderboard" },
+  { name: "Results & Trophies", href: "/admin/results" },
   { name: "Help Desk", href: "/admin/help-desk" },
   { name: "Feedback", href: "/admin/feedback" },
   { name: "Certificates", href: "/admin/certificates" },
@@ -61,8 +62,8 @@ export default async function AdminDashboardPage() {
       <p className="mt-1 type-body-sm text-fg-muted">
         Events (with their images and guidelines PDFs), Files and the festival settings (schedule,
         Cultural Night, contact, social links, taglines), Gallery, Team, Sponsors &amp; Partners,
-        Emergency Contacts, the Leaderboard, Help Desk requests, Feedback, Certificates and Lost
-        &amp; Found can be managed now.
+        Emergency Contacts, the Leaderboard, Results &amp; Trophies, Help Desk requests, Feedback,
+        Certificates and Lost &amp; Found can be managed now.
       </p>
       <ul className="mt-4 grid gap-3 sm:grid-cols-2">
         {sections.map(({ name, href }) => (

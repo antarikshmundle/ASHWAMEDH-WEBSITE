@@ -6,6 +6,12 @@
  *     so local development, unit tests and builds work without Supabase.
  *   - "database": Supabase PostgreSQL. Credentials are then required, and a missing or invalid
  *     value fails loudly instead of silently publishing repository content.
+ *   - "local-memory": LOCAL DEVELOPMENT ONLY. The public site reads the repository (as
+ *     "repository"); the admin CMS works on an in-memory PostgreSQL running the real migrations
+ *     (src/lib/cms/local-memory.ts). Supabase is never contacted and no credentials are read.
+ *     Refused when NODE_ENV=production and during production builds. Exception, opt-in only: the
+ *     LOCAL RESULTS PREVIEW (localResultsPreviewEnabled below) lets the public Results surfaces read
+ *     the in-memory admin database in development.
  */
 export interface SupabaseCredentials {
   url: string;
@@ -58,11 +64,62 @@ export function requireSupabaseCredentials(env: Env = process.env): SupabaseCred
   return credentials;
 }
 
+export const LOCAL_MEMORY_SOURCE = "local-memory";
+
+/** Throws unless local-memory mode may run here: never in production, never in a build. */
+export function assertLocalMemoryAllowed(env: Env = process.env): void {
+  if (env.NODE_ENV === "production" || env.NEXT_PHASE === "phase-production-build")
+    throw new CmsConfigError(
+      `CMS_CONTENT_SOURCE="${LOCAL_MEMORY_SOURCE}" is for local development only and is refused in ` +
+        'production and during production builds. Use "repository" or "database".',
+    );
+}
+
+/** True in local-memory mode (after the production / build guard, which throws). */
+export function isLocalMemoryMode(env: Env = process.env): boolean {
+  if (env.CMS_CONTENT_SOURCE?.trim() !== LOCAL_MEMORY_SOURCE) return false;
+  assertLocalMemoryAllowed(env);
+  return true;
+}
+
+/**
+ * LOCAL RESULTS PREVIEW — development only, explicit opt-in. When enabled, the public Results
+ * surfaces (homepage section, /leaderboard, footer link, event-detail winners) read the same
+ * local-memory database the /admin/results page writes to, through the same public loaders,
+ * calculations and public DTOs. Everything else on the public site still reads the repository.
+ *
+ * Fails closed: ALL of these must hold exactly, otherwise it is off.
+ *   - NODE_ENV === "development" (never "production", "test" or unset);
+ *   - not a production build (NEXT_PHASE);
+ *   - LOCAL_RESULTS_PREVIEW === "true" (exact; no "1", "TRUE", " true");
+ *   - not running on Cloudflare Workers;
+ *   - CMS_CONTENT_SOURCE is "local-memory" (the in-memory admin database exists only there).
+ * The production check comes first, so this never throws in production.
+ */
+export const LOCAL_RESULTS_PREVIEW_FLAG = "LOCAL_RESULTS_PREVIEW";
+
+const onCloudflareWorkers = () =>
+  (globalThis as { navigator?: { userAgent?: unknown } }).navigator?.userAgent ===
+  "Cloudflare-Workers";
+
+export function localResultsPreviewEnabled(env: Env = process.env): boolean {
+  if (env.NODE_ENV !== "development") return false;
+  if (env.NEXT_PHASE === "phase-production-build") return false;
+  if (env[LOCAL_RESULTS_PREVIEW_FLAG] !== "true") return false;
+  if (onCloudflareWorkers()) return false;
+  return isLocalMemoryMode(env);
+}
+
+/**
+ * Where the PUBLIC site reads content from. Local-memory mode reads the repository: the public
+ * site never depends on the in-memory admin database.
+ */
 export function contentSourceMode(env: Env = process.env): ContentSourceMode {
+  if (isLocalMemoryMode(env)) return "repository";
   const value = env.CMS_CONTENT_SOURCE?.trim() || "repository";
   if (value !== "repository" && value !== "database") {
     throw new CmsConfigError(
-      `CMS_CONTENT_SOURCE must be "repository" or "database" (got "${value}").`,
+      `CMS_CONTENT_SOURCE must be "repository", "database" or "${LOCAL_MEMORY_SOURCE}" (got "${value}").`,
     );
   }
   return value;

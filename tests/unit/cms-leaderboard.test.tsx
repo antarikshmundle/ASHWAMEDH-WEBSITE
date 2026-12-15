@@ -678,64 +678,48 @@ describe("public page", () => {
     return text(html(await page.default()));
   };
 
-  it("hidden → notice; nothing published → empty state; error → error notice; data → board + last updated", async () => {
-    expect(
-      await renderPage(() => (respond = () => ({ data: { is_visible: false }, error: null }))),
-    ).toContain("The leaderboard will be published once official results are announced.");
-
-    expect(
-      await renderPage(
-        () =>
-          (respond = (c) =>
-            c.table === "leaderboard_settings"
-              ? { data: { is_visible: true }, error: null }
-              : { data: [], error: null }),
-      ),
-    ).toContain("No results have been published yet.");
-
-    const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    const failed = await renderPage(
-      () => (respond = () => ({ data: null, error: { message: "down", code: "57P01" } })),
+  // R2-6: /leaderboard now shows the Results & Trophy system (loadPublicLeaderboardResults; tested
+  // with the real migrations in results-public-pages.test.tsx). The legacy tables are never read.
+  it("the public page no longer reads or shows the legacy leaderboard (R2-6)", async () => {
+    const legacy = (c: Call): Reply =>
+      c.table === "leaderboard_settings"
+        ? { data: { is_visible: true }, error: null }
+        : c.table === "leaderboard_entrants"
+          ? {
+              data: [
+                {
+                  id: U(1),
+                  entrant_type: "individual",
+                  name: "Asha",
+                  affiliation: null,
+                  is_published: true,
+                  updated_at: "2026-12-09T04:00:00Z",
+                },
+              ],
+              error: null,
+            }
+          : c.table === "leaderboard_results"
+            ? {
+                data: [
+                  {
+                    entrant_id: U(1),
+                    event_slug: "zero-code",
+                    points: 12,
+                    is_published: true,
+                    updated_at: "2026-12-09T05:30:00Z",
+                  },
+                ],
+                error: null,
+              }
+            : { data: null, error: null }; // results_settings: no row → every switch OFF
+    const shown = await renderPage(() => (respond = legacy));
+    expect(shown).toContain(
+      "The leaderboard will be published once official results are announced.",
     );
-    expect(failed).toContain("could not be loaded right now");
-    expect(failed).not.toMatch(/Top three|Rank/);
-    error.mockRestore();
-
-    const shown = await renderPage(
-      () =>
-        (respond = (c) =>
-          c.table === "leaderboard_settings"
-            ? { data: { is_visible: true }, error: null }
-            : c.table === "leaderboard_entrants"
-              ? {
-                  data: [
-                    {
-                      id: U(1),
-                      entrant_type: "individual",
-                      name: "Asha",
-                      affiliation: null,
-                      is_published: true,
-                      updated_at: "2026-12-09T04:00:00Z",
-                    },
-                  ],
-                  error: null,
-                }
-              : {
-                  data: [
-                    {
-                      entrant_id: U(1),
-                      event_slug: "zero-code",
-                      points: 12,
-                      is_published: true,
-                      updated_at: "2026-12-09T05:30:00Z",
-                    },
-                  ],
-                  error: null,
-                }),
-    );
-    expect(shown).toContain("Results last updated Wed, 9 Dec 2026, 11:00 AM IST");
-    expect(shown).toContain("Asha");
-    expect(shown).toContain("Top three");
+    expect(shown).not.toMatch(/Asha|Top three|Results last updated/);
+    expect(calls.map((c) => c.table)).not.toContain("leaderboard_entrants");
+    expect(calls.map((c) => c.table)).not.toContain("leaderboard_results");
+    expect(calls.map((c) => c.table)).not.toContain("leaderboard_settings");
   });
 
   it("the loading state shows no names, ranks or points", async () => {

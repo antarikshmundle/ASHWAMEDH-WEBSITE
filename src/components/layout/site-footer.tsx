@@ -16,7 +16,7 @@ import {
   verifyCertificateLink,
 } from "@/data/navigation";
 import { verificationAvailable } from "@/lib/cms/certificates";
-import { leaderboardVisible } from "@/lib/cms/leaderboard";
+import { resultsLeaderboardVisible } from "@/lib/cms/results";
 import { loadFestivalSettings } from "@/lib/cms/settings";
 import { site } from "@/data/site";
 import { verticals } from "@/data/verticals";
@@ -25,7 +25,7 @@ import { verticals } from "@/data/verticals";
 export async function SiteFooter() {
   const [settings, showLeaderboard, showVerification] = await Promise.all([
     loadFestivalSettings(),
-    leaderboardVisible(),
+    resultsLeaderboardVisible(),
     verificationAvailable(),
   ]);
   return (

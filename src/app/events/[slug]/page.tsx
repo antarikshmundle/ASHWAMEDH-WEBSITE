@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
-import { notFound, permanentRedirect } from "next/navigation";
+import { notFound, permanentRedirect, unstable_rethrow } from "next/navigation";
 import { EventDetail } from "@/components/sections/event-detail";
 import { eventInventory, getEventBySlug, legacyEventSlugs, resolveEventSlug } from "@/data/events";
 import { loadEvent } from "@/lib/cms/events";
+import { loadPublicEventWinners, type PublicEventWinners } from "@/lib/cms/results";
 import { site } from "@/data/site";
 import { getVertical } from "@/data/verticals";
 import { baseOpenGraph } from "@/lib/metadata";
@@ -53,5 +54,14 @@ export default async function EventPage({ params }: PageProps<"/events/[slug]">)
   // Identity is frozen in the repository; content comes from the CMS source.
   const event = await loadEvent(slug);
   if (!event) notFound();
-  return <EventDetail event={event} />;
+  // Published, active winners (R2-6). A read failure only hides the block — the page still renders.
+  // Next.js control-flow errors (redirects, not-found, dynamic-rendering bailouts) are rethrown.
+  let winners: PublicEventWinners | null = null;
+  try {
+    winners = await loadPublicEventWinners();
+  } catch (error) {
+    unstable_rethrow(error);
+    console.error(`[cms] reading the event winners failed: ${(error as Error).message}`);
+  }
+  return <EventDetail event={event} winners={winners?.[event.slug] ?? []} />;
 }

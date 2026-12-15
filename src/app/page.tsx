@@ -1,4 +1,5 @@
 import { HomeMotion } from "@/components/home/home-motion";
+import { HomeResults } from "@/components/home/home-results";
 import { HomeSponsors } from "@/components/home/home-sponsors";
 import { HomeTeaser } from "@/components/home/home-teaser";
 import { HomeVerticals } from "@/components/home/home-verticals";
@@ -18,6 +19,8 @@ import { VenueMap } from "@/components/sections/venue-map";
  * unchanged and add their glow and motion hooks through the wrappers here, so /events, /schedule,
  * /cultural-night and /venue keep their own appearance. HomeMotion (GSAP) drives the scroll reveals,
  * scroll depth and card pointer effects below the hero; nothing is hidden without it.
+ * Owner addition (R2-6, U-9): the admin-managed Results & Trophy Winners section sits immediately
+ * above the Venue preview (Campus Navigator, unchanged) and renders nothing while its switch is OFF.
  */
 export default function HomePage() {
   return (
@@ -60,6 +63,8 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      <HomeResults />
 
       <section aria-labelledby="venue-title" className="relative pb-16 md:pb-20 lg:pb-28">
         <div className="container-site">

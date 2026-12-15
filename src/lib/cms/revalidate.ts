@@ -11,6 +11,8 @@ import {
   FEEDBACK_TAG,
   CERTIFICATES_TAG,
   LOST_FOUND_TAG,
+  RESULTS_SETTINGS_TAG,
+  RESULTS_TAG,
   SETTINGS_TAG,
   SPONSORS_TAG,
   TEAM_TAG,
@@ -88,4 +90,25 @@ export async function expireCertificates(): Promise<void> {
 export async function expireLostFound(): Promise<void> {
   await requireAdmin();
   updateTag(LOST_FOUND_TAG);
+}
+
+/**
+ * Refresh after a Results & Trophy DATA change (result create / edit / publish / unpublish / void,
+ * tie decision): the result data read by the leaderboard, the homepage section and the event-detail
+ * winners blocks. The switches (and so the footer link in the root layout) are not expired.
+ */
+export async function expireResults(): Promise<void> {
+  await requireAdmin();
+  updateTag(RESULTS_TAG);
+}
+
+/**
+ * Refresh after a Results & Trophy SWITCH change: the switches (footer link, which surfaces load)
+ * and — because the same write may mark tie decisions stale and the switches change the public
+ * model (Dance visibility / points) — the result data as well. Never weaker than expireResults().
+ */
+export async function expireResultsSettings(): Promise<void> {
+  await requireAdmin();
+  updateTag(RESULTS_SETTINGS_TAG);
+  updateTag(RESULTS_TAG);
 }

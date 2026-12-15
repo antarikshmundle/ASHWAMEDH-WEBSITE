@@ -33,6 +33,16 @@ export const CMS_TABLES = {
   settingsRevisions: "festival_settings_revisions",
   /** Phase 0: fixed-window rate-limit counters (only through the cms_*rate_limit* functions). */
   rateLimits: "cms_rate_limits",
+  /** Results & Trophy (R2): see supabase/migrations/20261218120000_cms_results_trophies.sql. */
+  resultsSettings: "results_settings",
+  eventResults: "event_results",
+  dancePlacings: "dance_placings",
+  dancePoints: "dance_points",
+  winnerOnlyResults: "winner_only_results",
+  /** Written ONLY through public.cms_record_tie_resolution (plus is_published / stale_at updates). */
+  tieResolutions: "trophy_tie_resolutions",
+  /** Read-only for the application: written exclusively by the database audit triggers. */
+  resultsHistory: "results_history",
 } as const;
 
 export const BUCKETS = {
@@ -171,3 +181,18 @@ export const CERTIFICATES_TAG = "cms:certificates";
  * columns only. Reports, contact details and claims are never cached.
  */
 export const LOST_FOUND_TAG = "cms:lost-found";
+
+/**
+ * Results & Trophy (R2) — result DATA: the PUBLIC projection of published, active results and
+ * current published tie decisions (leaderboard, homepage section, event-detail winners). Admin data
+ * (notes, evidence, reasons, changed_by, history) is never read through this tag.
+ */
+export const RESULTS_TAG = "cms:results";
+
+/**
+ * Results & Trophy (R2) — the four visibility SWITCHES only (results_settings). Kept apart from
+ * RESULTS_TAG because the footer (root layout, every page) reads the "Public leaderboard" switch:
+ * a result write must not expire every page of the site. A switch change expires both tags
+ * (expireResultsSettings).
+ */
+export const RESULTS_SETTINGS_TAG = "cms:results-settings";
