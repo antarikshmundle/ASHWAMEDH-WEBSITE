@@ -76,17 +76,30 @@ interface PublishedRow {
   comment: string | null;
   published_at: string | null;
   is_published?: boolean;
+  /** Internal only (never part of PublicFeedback): the visitor agreed to publication. */
+  publish_consent: boolean;
+  /** Internal only (never part of PublicFeedback): moderation status. */
+  status: "new" | "reviewed" | "flagged";
 }
 
+const nonEmpty = (value: unknown): value is string =>
+  typeof value === "string" && value.trim() !== "";
+
 /**
- * Published rows → what the page shows. Defensive: anything not published, without a comment or
- * with an invalid rating is dropped (the query already filters; this is the second line).
+ * Published rows → what the page shows. Defence in depth (the public client uses the service-role
+ * key, so it does not rely on the query or the database alone): a row is shown only when it is
+ * published, the visitor consented to publication, it has been reviewed, it has a non-empty comment
+ * and a valid publication time, and its rating is a whole number from 1 to 5. Anything else is
+ * dropped (the query and the database constraints already exclude it; this is the last line).
  */
 export function buildPublicFeedback(rows: readonly PublishedRow[]): PublicFeedback[] {
   return rows.flatMap((r) =>
     r.is_published === true &&
-    r.comment &&
-    r.published_at &&
+    r.publish_consent === true &&
+    r.status === "reviewed" &&
+    nonEmpty(r.comment) &&
+    nonEmpty(r.published_at) &&
+    Number.isFinite(Date.parse(r.published_at)) &&
     Number.isInteger(r.rating) &&
     r.rating >= 1 &&
     r.rating <= 5
@@ -107,15 +120,19 @@ export const PUBLIC_FEEDBACK_LIMIT = 30;
 
 /**
  * Published feedback for /feedback. Repository mode or before the migration → []. Other errors are
- * thrown (the page then leaves the section out).
+ * thrown (the page then leaves the section out). Filters on publication, consent and review status
+ * (the database's publication rules, repeated here); `publish_consent` and `status` are read only
+ * for the builder's check and never returned.
  */
 export const loadPublishedFeedback = cache(async (): Promise<PublicFeedback[]> => {
   if (contentSourceMode() === "repository") return [];
   const { client } = cmsPublicReadClient([FEEDBACK_TAG]);
   const { data, error } = await client
     .from(CMS_TABLES.feedbackEntries)
-    .select("rating, event_slug, comment, published_at, is_published")
+    .select("rating, event_slug, comment, published_at, is_published, publish_consent, status")
     .eq("is_published", true)
+    .eq("publish_consent", true)
+    .eq("status", "reviewed")
     .order("published_at", { ascending: false })
     .limit(PUBLIC_FEEDBACK_LIMIT);
   if (error) {

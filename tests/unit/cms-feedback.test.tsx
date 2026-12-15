@@ -382,16 +382,26 @@ describe("published feedback (public read)", () => {
           comment: "Great",
           published_at: "2026-12-09T10:00:00Z",
           is_published: true,
+          publish_consent: true,
+          status: "reviewed",
         },
-        { rating: 5, event_slug: null, comment: "Draft", published_at: null, is_published: false },
-        { rating: 4, event_slug: null, comment: null, published_at: "x", is_published: true },
-        { rating: 9, event_slug: null, comment: "Bad", published_at: "x", is_published: true },
+        {
+          rating: 5,
+          event_slug: null,
+          comment: "Draft",
+          published_at: null,
+          is_published: false,
+          publish_consent: true,
+          status: "reviewed",
+        },
         {
           rating: 3,
           event_slug: "made-up",
           comment: "Ok",
           published_at: "2026-12-09T11:00:00Z",
           is_published: true,
+          publish_consent: true,
+          status: "reviewed",
         },
       ]),
     ).toEqual([
@@ -400,17 +410,89 @@ describe("published feedback (public read)", () => {
     ]);
   });
 
-  it("the query: published only, public columns only, cached under cms:feedback, bounded", async () => {
+  it("defence in depth: a row is dropped unless published, consented, reviewed, commented, timed and rated 1–5", async () => {
+    const { buildPublicFeedback } = await import("@/lib/cms/feedback");
+    type Row = Parameters<typeof buildPublicFeedback>[0][number];
+    const VALID: Row = {
+      rating: 4,
+      event_slug: "zero-code",
+      comment: "Well organised",
+      published_at: "2026-12-09T10:00:00Z",
+      is_published: true,
+      publish_consent: true,
+      status: "reviewed",
+    };
+    expect(buildPublicFeedback([VALID])).toHaveLength(1);
+    const rejected: [string, Partial<Record<keyof Row, unknown>>][] = [
+      ["consent false", { publish_consent: false }],
+      ["consent missing", { publish_consent: undefined }],
+      ["status new", { status: "new" }],
+      ["status flagged", { status: "flagged" }],
+      ["status unknown", { status: "approved" }],
+      ["unpublished", { is_published: false }],
+      ["published missing", { is_published: undefined }],
+      ["comment null", { comment: null }],
+      ["comment empty", { comment: "" }],
+      ["comment blank", { comment: "   " }],
+      ["comment not a string", { comment: 42 }],
+      ["rating 0", { rating: 0 }],
+      ["rating 6", { rating: 6 }],
+      ["rating 9", { rating: 9 }],
+      ["rating 2.5", { rating: 2.5 }],
+      ["rating NaN", { rating: Number.NaN }],
+      ["rating as text", { rating: "5" }],
+      ["published_at null", { published_at: null }],
+      ["published_at empty", { published_at: "" }],
+      ["published_at blank", { published_at: "  " }],
+      ["published_at not a date", { published_at: "x" }],
+      ["published_at not a string", { published_at: 1765274400000 }],
+    ];
+    for (const [label, over] of rejected)
+      expect(buildPublicFeedback([{ ...VALID, ...over } as Row]), label).toEqual([]);
+    // The internal fields never reach the public DTO.
+    const [shown] = buildPublicFeedback([VALID]);
+    expect(Object.keys(shown!).sort()).toEqual(["comment", "eventName", "publishedAt", "rating"]);
+    expect(shown).not.toHaveProperty("publish_consent");
+    expect(shown).not.toHaveProperty("status");
+    expect(JSON.stringify(shown)).not.toMatch(/publish_consent|status|reviewed/);
+  });
+
+  it("the query: published, consented and reviewed only; public columns (+ two internal checks); cached under cms:feedback, bounded", async () => {
     vi.resetModules();
     vi.stubEnv("CMS_CONTENT_SOURCE", "database");
-    respond = () => ({ data: [], error: null });
+    respond = () => ({
+      data: [
+        {
+          rating: 5,
+          event_slug: "zero-code",
+          comment: "Great",
+          published_at: "2026-12-09T10:00:00Z",
+          is_published: true,
+          publish_consent: true,
+          status: "reviewed",
+        },
+      ],
+      error: null,
+    });
     const { loadPublishedFeedback, PUBLIC_FEEDBACK_LIMIT } = await import("@/lib/cms/feedback");
-    expect(await loadPublishedFeedback()).toEqual([]);
+    const result = await loadPublishedFeedback();
+    expect(result).toEqual([
+      { rating: 5, eventName: "Zero Code", comment: "Great", publishedAt: "2026-12-09T10:00:00Z" },
+    ]);
+    expect(JSON.stringify(result)).not.toMatch(/publish_consent|status/);
     const call = calls.find((c) => c.table === "feedback_entries")!;
-    expect(call.filters).toEqual([["is_published", true]]);
+    expect(call.filters).toEqual([
+      ["is_published", true],
+      ["publish_consent", true],
+      ["status", "reviewed"],
+    ]);
     expect(call.tags).toEqual(["cms:feedback"]);
     expect(call.limit).toBe(PUBLIC_FEEDBACK_LIMIT);
-    expect(call.select).not.toMatch(/\bid\b|admin_note|status|publish_consent|consent|created_at/);
+    expect(call.select).toBe(
+      "rating, event_slug, comment, published_at, is_published, publish_consent, status",
+    );
+    // Still never private columns.
+    expect(call.select).not.toMatch(/\bid\b|admin_note|created_at|updated_at|ip|email|name/);
   });
 
   it("repository mode or before the migration: nothing; other errors are thrown", async () => {
@@ -540,6 +622,8 @@ const published = (c: Call): Reply =>
             comment: "Loved the <b>energy</b>",
             published_at: "2026-12-09T10:00:00Z",
             is_published: true,
+            publish_consent: true,
+            status: "reviewed",
           },
         ],
         error: null,

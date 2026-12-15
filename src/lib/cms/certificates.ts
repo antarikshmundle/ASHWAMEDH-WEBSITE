@@ -132,52 +132,64 @@ export async function verifyCertificate(
   const ip = clientIp(headers, env);
   if (!ip) return { kind: "unavailable" };
 
-  const client = (deps.client ?? (() => cmsAdminClient().client))();
-  const limits = CERTIFICATE_VERIFY_LIMITS;
-  const trusted = trustedNetworks(env);
-  const inTrusted = trusted.status === "ok" && ipInNetworks(ip, trusted.networks);
+  // Everything from here touches the database (or the hash): any unexpected throw / rejection is
+  // answered as "unavailable" — never an unhandled page error. Logs carry the error name only
+  // (a message could echo the ID or a name).
   try {
-    const hit = await publicWriteHit(client, {
-      bucket: limits.bucket,
-      ipSubject: await rateLimitSubject(
-        rateLimitHashSecret(env)!,
-        limits.bucket,
-        rateLimitIpKey(ip),
-      ),
-      ipLimit: inTrusted ? limits.trustedPerIp : limits.perIp,
-      globalLimit: limits.global,
-      windowSeconds: limits.windowSeconds,
-    });
-    if (!hit.allowed) return { kind: "rate-limited" };
+    const client = (deps.client ?? (() => cmsAdminClient().client))();
+    const limits = CERTIFICATE_VERIFY_LIMITS;
+    const trusted = trustedNetworks(env);
+    const inTrusted = trusted.status === "ok" && ipInNetworks(ip, trusted.networks);
+    try {
+      const hit = await publicWriteHit(client, {
+        bucket: limits.bucket,
+        ipSubject: await rateLimitSubject(
+          rateLimitHashSecret(env)!,
+          limits.bucket,
+          rateLimitIpKey(ip),
+        ),
+        ipLimit: inTrusted ? limits.trustedPerIp : limits.perIp,
+        globalLimit: limits.global,
+        windowSeconds: limits.windowSeconds,
+      });
+      if (!hit.allowed) return { kind: "rate-limited" };
+    } catch (error) {
+      console.error(`[certificates] verification rate limit unavailable (${safeErrorName(error)})`);
+      return { kind: "unavailable" };
+    }
+
+    const settings = await client
+      .from(CMS_TABLES.certificateSettings)
+      .select("verification_enabled")
+      .eq("id", 1)
+      .maybeSingle();
+    if (
+      settings.error ||
+      (settings.data as { verification_enabled: boolean } | null)?.verification_enabled !== true
+    )
+      return { kind: "unavailable" };
+
+    const { data, error } = await client
+      .from(CMS_TABLES.certificates)
+      .select(VERIFY_SELECT)
+      .eq("certificate_code", code)
+      .in("status", ["issued", "revoked"])
+      .maybeSingle();
+    if (error) {
+      console.error(`[certificates] verification lookup failed (${error.code ?? "no code"})`);
+      return { kind: "unavailable" };
+    }
+    return toVerificationResult(data as PublicRow | null);
   } catch (error) {
-    console.error(
-      `[certificates] verification rate limit unavailable: ${(error as Error).message}`,
-    );
+    console.error(`[certificates] verification failed unexpectedly (${safeErrorName(error)})`);
     return { kind: "unavailable" };
   }
+}
 
-  const settings = await client
-    .from(CMS_TABLES.certificateSettings)
-    .select("verification_enabled")
-    .eq("id", 1)
-    .maybeSingle();
-  if (
-    settings.error ||
-    (settings.data as { verification_enabled: boolean } | null)?.verification_enabled !== true
-  )
-    return { kind: "unavailable" };
-
-  const { data, error } = await client
-    .from(CMS_TABLES.certificates)
-    .select(VERIFY_SELECT)
-    .eq("certificate_code", code)
-    .in("status", ["issued", "revoked"])
-    .maybeSingle();
-  if (error) {
-    console.error(`[certificates] verification lookup failed (${error.code ?? "no code"})`);
-    return { kind: "unavailable" };
-  }
-  return toVerificationResult(data as PublicRow | null);
+/** A log-safe identifier for a thrown value: its class name only, never its message. */
+function safeErrorName(error: unknown): string {
+  const name = error instanceof Error ? error.name : typeof error;
+  return /^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(name) ? name : "UnknownError";
 }
 
 /** A looked-up row → what the public may see. Drafts (or anything unexpected) = not found. */

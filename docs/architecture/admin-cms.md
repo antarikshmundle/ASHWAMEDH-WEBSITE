@@ -740,8 +740,10 @@ comment, published_at, is_published` with `is_published = true` (cached, tag `cm
   (new / verified / rejected / handed-over), `handed_over_at`, `admin_note`, consent, timestamps.
   `lost_found_history`: item, claim, `change`, from / to value, `changed_at` — written by triggers only.
   Triggers: `cms_lost_found_item_guard`, `cms_lost_found_claim_guard` (insert defaults, immutability,
-  claim lifecycle, database-set times), `cms_lost_found_claim_apply` (verified → item Claimed, handover →
-  Returned), `cms_lost_found_item_history` / `cms_lost_found_claim_history`. Retention:
+  claim lifecycle, database-set times; the report's category and date are immutable too),
+  `cms_lost_found_claim_apply` (verified → item Claimed, handover → Returned, verified → rejected, or a verified claim deleted → a Claimed item back to Open when no other claim is verified / handed over — never a Returned one, never a status set by hand; locks the item row first, so claim changes on one item are serialized), unique index
+  `lost_found_claims_one_active` (at most one verified or handed-over claim per item; rejected → new
+  stays possible), `cms_lost_found_item_history` / `cms_lost_found_claim_history`. Retention:
   `cms_count_expired_lost_found()`, `cms_purge_lost_found(batch)` (SF-09). RLS on, no policies; anon /
   authenticated get nothing; service role: settings select / update, items and claims select / insert /
   update / delete, history **select / insert only**; trigger functions not executable by anyone.
@@ -761,8 +763,10 @@ comment, published_at, is_published` with `is_published = true` (cached, tag `cm
   `guardPublicWrite` (`lost-report` / `lost-claim`) → the switch, read fresh → (claims) the item must be
   approved and not returned → insert with a random reference (collisions retried). Only the reference
   comes back; logs carry error codes only.
-- **Admin** `/admin/lost-found`: see LF-07. The database's refusals (lifecycle, immutability, missing
-  public text, second handover) are shown in plain words.
+- **Admin** `/admin/lost-found`: see LF-07. The public listing form sets only the public title,
+  location and description; the reporter's category and date are listed as submitted (immutable).
+  The database's refusals (lifecycle, immutability, missing public text, a second verified /
+  handed-over claim) are shown in plain words.
 - **Retention:** SF-09 — 30 days after the festival ends; manual purge in `/admin/retention`.
 - Tests: `cms-lost-found-schema.test.ts` (PGlite, incl. as `service_role`), `cms-lost-found.test.tsx`;
   `cms-security-invariants.test.ts` covers the four tables.

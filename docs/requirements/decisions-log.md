@@ -37,6 +37,17 @@ implemented locally; migration `20261217120000_cms_lost_found.sql` written and t
 applied to production**; application deployment pending. Public reports and claims stay **closed** until
 every security prerequisite is met (today: the privacy notice is not approved) and the admin enables them.
 
+**Integrity correction (2026-12-14, review of the unapplied migration; implements LF-08 as written).**
+The migration was corrected in place (never applied anywhere in production): (1) the report's
+`category` and `item_date` are immutable like the rest of what the reporter submitted — the admin's
+public-listing form no longer edits them; (2) rejecting a **verified** claim returns a Claimed item to
+Open when no other claim is verified or handed over (a Returned item is never changed); (3) at most
+**one verified or handed-over claim per item** (partial unique index `lost_found_claims_one_active`,
+replacing the handover-only index); a rejected claim can still be reopened as New. (4) Deleting a
+verified claim reopens a Claimed item the same way (no other active claim; Returned and hand-set
+statuses untouched; the deletion is still recorded in the history; deleting the item still cascades). No owner decision
+changed; correcting a reporter's category or date would need a new decision (separate public columns).
+
 | #     | Decision                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | LF-01 | Public `/lost-found` (per request, `noindex`): approved items in separate **Lost items** and **Found items** lists with search and filters by type, category and status (a plain GET form; filtered on the server over the public fields only). Each card: public title, status (Open / Claimed / Returned), category, approximate location, date, optional safe description.                                                                                                                       |

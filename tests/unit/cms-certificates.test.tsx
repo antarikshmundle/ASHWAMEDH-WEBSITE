@@ -372,6 +372,82 @@ describe("public verification", () => {
     expect(logged).not.toMatch(/ASH-|Asha/);
     log.mockRestore();
   });
+
+  describe("unexpected failures → unavailable; logs carry no ID, name or error message", () => {
+    afterEach(() => vi.restoreAllMocks()); // a failed assertion must not leak a spy
+    const secretError = () => new Error(`boom ${CODE} Asha Patil`);
+    const expectUnavailable = async (opts?: Parameters<typeof verify>[1]) => {
+      const log = vi.spyOn(console, "error").mockImplementation(() => {});
+      expect(await verify("ash 7k2m 9qxa 3dfg h8rt", opts)).toEqual({ kind: "unavailable" });
+      const logged = log.mock.calls.flat().join(" ");
+      expect(logged).not.toMatch(/ASH|7K2M|Asha|Patil|boom/i);
+      log.mockRestore();
+      return logged;
+    };
+
+    it("the settings read returns an error", async () => {
+      respond = (c) =>
+        c.table === "certificate_settings"
+          ? { data: null, error: { message: `boom ${CODE} Asha`, code: "57P01" } }
+          : { data: issuedRow, error: null };
+      await expectUnavailable();
+      expect(lookups()).toEqual([]);
+    });
+
+    it("the settings read rejects", async () => {
+      respond = (c) => {
+        if (c.table === "certificate_settings") throw secretError();
+        return { data: issuedRow, error: null };
+      };
+      expect(await expectUnavailable()).toContain("Error");
+      expect(lookups()).toEqual([]);
+    });
+
+    it("the certificate lookup rejects", async () => {
+      respond = (c) => {
+        if (c.table === "certificates") throw secretError();
+        return { data: { verification_enabled: true }, error: null };
+      };
+      expect(await expectUnavailable()).toContain("Error");
+    });
+
+    it("the service-role client cannot be created; nothing is counted or read", async () => {
+      const log = vi.spyOn(console, "error").mockImplementation(() => {});
+      const { verifyCertificate } = await import("@/lib/cms/certificates");
+      const result = await verifyCertificate(
+        CODE,
+        new Headers({ "cf-connecting-ip": "203.0.113.9" }),
+        {
+          env: ENV,
+          notice,
+          client: () => {
+            throw secretError();
+          },
+        },
+      );
+      expect(result).toEqual({ kind: "unavailable" });
+      expect(log.mock.calls.flat().join(" ")).not.toMatch(/ASH|Asha|boom/i);
+      expect(rpcCalls).toEqual([]);
+      expect(calls).toEqual([]);
+      log.mockRestore();
+    });
+
+    it("the rate-limit key hash fails; fail-closed: no limiter call, no lookup", async () => {
+      const importKey = vi.spyOn(crypto.subtle, "importKey").mockRejectedValue(secretError());
+      await expectUnavailable();
+      expect(rpcCalls).toEqual([]);
+      expect(calls).toEqual([]);
+      importKey.mockRestore();
+    });
+
+    it("the limiter call rejects (not just returns an error); no lookup", async () => {
+      rpcRespond = () => {
+        throw secretError();
+      };
+      await expectUnavailable();
+      expect(calls).toEqual([]);
+    });
+  });
 });
 
 describe("admin services and actions", () => {
