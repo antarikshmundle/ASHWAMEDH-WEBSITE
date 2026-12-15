@@ -19,11 +19,12 @@ import type { EventVertical } from "@/types/festival";
 
 /* ---------- trophies ---------- */
 
+/** Display order on the public pages (owner, 2026-12-15): Sports, Technomedh, Cultural Events, Cultural Dance, then the winner-only trophies. */
 export const TROPHIES = [
+  "sports",
   "technomedh",
   "cultural-events",
   "cultural-dance",
-  "sports",
   "marchpast",
   "best-ambience-decoration",
 ] as const;

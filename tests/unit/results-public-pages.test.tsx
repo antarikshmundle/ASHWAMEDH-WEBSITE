@@ -261,9 +261,9 @@ describe("/leaderboard (R2-6): the canonical public Results page", () => {
     ).toEqual(ok);
     const out = await renderLeaderboard();
     const order = [
+      "sports",
       "technomedh",
       "cultural-events",
-      "sports",
       "marchpast",
       "best-ambience-decoration",
     ];
@@ -276,10 +276,10 @@ describe("/leaderboard (R2-6): the canonical public Results page", () => {
     for (const d of departments)
       expect(text(out).split(d.name).length - 1, d.name).toBeGreaterThanOrEqual(3);
     // Holders: A (Technomedh), B (Cultural Events), C (Marchpast). Sports: nothing published.
-    const tech = out.slice(at[0], at[1]);
+    const tech = out.slice(at[1], at[2]);
     expect(tech).toContain('data-outcome="winner"');
     expect(tech).toContain(NAME[A!]!);
-    const sports = out.slice(at[2], at[3]);
+    const sports = out.slice(at[0], at[1]);
     expect(sports).not.toContain("data-outcome=");
     expect(sports).toContain(resultsCopy.notAnnounced);
     expect(out.slice(at[3], at[4])).toContain(NAME[C!]!);
@@ -307,10 +307,10 @@ describe("/leaderboard (R2-6): the canonical public Results page", () => {
       );
     const tables = pointsTables(await renderLeaderboard());
     const captions = [
+      resultsCopy.standingsCaption(TROPHY_LABELS.sports),
       resultsCopy.standingsCaption(TROPHY_LABELS.technomedh),
       resultsCopy.standingsCaption(TROPHY_LABELS["cultural-events"]),
       resultsCopy.dancePointsCaption,
-      resultsCopy.standingsCaption(TROPHY_LABELS.sports),
     ];
     expect(Object.keys(tables)).toEqual(captions);
     for (const caption of captions) expect(tables[caption], caption).toHaveLength(14);
@@ -321,20 +321,21 @@ describe("/leaderboard (R2-6): the canonical public Results page", () => {
         name,
         points: 0,
       }));
-    expect(tables[captions[0]!]).toEqual([
+    const [sportsCaption, techCaption, culturalCaption, danceCaption] = captions;
+    expect(tables[techCaption!]).toEqual([
       { rank: "=1", name: NAME[B!], points: 20 }, // master order within the tie: B before Dd
       { rank: "=1", name: NAME[Dd!], points: 20 },
       { rank: "3", name: NAME[C!], points: 10 }, // competition ranking: 1, 1, 3
       ...unplacedInMasterOrder([NAME[B!]!, NAME[Dd!]!, NAME[C!]!]),
     ]);
-    expect(tables[captions[2]!]).toEqual([
+    expect(tables[danceCaption!]).toEqual([
       { rank: "=1", name: NAME[A!], points: 40 }, // A before C (master order), entered after C
       { rank: "=1", name: NAME[C!], points: 40 },
       { rank: "3", name: NAME[B!], points: 5 },
       ...unplacedInMasterOrder([NAME[A!]!, NAME[C!]!, NAME[B!]!]),
     ]);
     // Boards with nothing published still list all 14, exactly in master order, unranked.
-    for (const caption of [captions[1]!, captions[3]!])
+    for (const caption of [culturalCaption!, sportsCaption!])
       expect(tables[caption]).toEqual(unplacedInMasterOrder([]));
   });
 
@@ -374,7 +375,7 @@ describe("/leaderboard (R2-6): the canonical public Results page", () => {
     const out = await renderLeaderboard();
     const dance = out.slice(
       out.indexOf('data-trophy="cultural-dance"'),
-      out.indexOf('data-trophy="sports"'),
+      out.indexOf('data-trophy="marchpast"'),
     );
     expect(dance).not.toContain("data-outcome=");
     expect(dance).not.toContain(resultsCopy.pendingOwnerWording.awaitingConfirmation);
@@ -507,9 +508,12 @@ describe("homepage Results & Trophy Winners (R2-6, U-9)", () => {
 
     await setSwitches({ homepageSection: true, danceResults: true, dancePoints: true });
     out = await renderHome();
-    // The Dance card itself (cards follow TROPHIES order: … cultural-dance, sports …).
+    // The Dance card itself (cards follow TROPHIES order: … cultural-dance, marchpast …).
     const danceCard = () =>
-      out.slice(out.indexOf('data-trophy="cultural-dance"'), out.indexOf('data-trophy="sports"'));
+      out.slice(
+        out.indexOf('data-trophy="cultural-dance"'),
+        out.indexOf('data-trophy="marchpast"'),
+      );
     let dance = danceCard();
     expect(out.indexOf('data-trophy="cultural-dance"')).toBeGreaterThan(-1);
     expect(dance).toContain(TROPHY_LABELS["cultural-dance"]);

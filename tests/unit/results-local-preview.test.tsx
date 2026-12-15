@@ -291,7 +291,7 @@ describe("preview ON: public surfaces read the admin's local-memory database", (
     const board = await renderLeaderboard();
     const dance = board.slice(
       board.indexOf('data-trophy="cultural-dance"'),
-      board.indexOf('data-trophy="sports"'),
+      board.indexOf('data-trophy="marchpast"'),
     );
     expect(dance).toContain(resultsCopy.placings);
     expect(dance).not.toContain("data-outcome=");
@@ -299,7 +299,7 @@ describe("preview ON: public surfaces read the admin's local-memory database", (
     const home = await renderHome();
     const card = home.slice(
       home.indexOf('data-trophy="cultural-dance"'),
-      home.indexOf('data-trophy="sports"'),
+      home.indexOf('data-trophy="marchpast"'),
     );
     expect(card).toContain('data-outcome="no-result"');
     expect(card).not.toContain(resultsCopy.holder);

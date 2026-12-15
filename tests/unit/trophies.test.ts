@@ -95,10 +95,10 @@ const pointsOf = (totals: ReadonlyMap<DepartmentId, number>) => D.map((id) => to
 describe("trophy categories", () => {
   it("has exactly six independent trophies and no overall championship", () => {
     expect(TROPHIES).toEqual([
+      "sports",
       "technomedh",
       "cultural-events",
       "cultural-dance",
-      "sports",
       "marchpast",
       "best-ambience-decoration",
     ]);

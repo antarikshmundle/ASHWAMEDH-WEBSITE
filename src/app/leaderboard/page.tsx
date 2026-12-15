@@ -35,8 +35,8 @@ function hasPublishedResults(data: PublicLeaderboardResults): boolean {
 /**
  * Leaderboard — the canonical public Results & Trophy page (R2-6; there is no /results). Data comes
  * only from loadPublicLeaderboardResults(): published, active, valid records, while the admin keeps
- * "Public leaderboard" ON. Board order follows TROPHIES (Technomedh, Cultural Events, Cultural
- * Dance, Sports), then the winner-only trophies. Dance appears only while Dance Results Visibility
+ * "Public leaderboard" ON. Board order follows TROPHIES (Sports, Technomedh, Cultural Events,
+ * Cultural Dance), then the winner-only trophies. Dance appears only while Dance Results Visibility
  * is ON; its points table only while the Dance Points System is ON. Hidden / not set up → a notice;
  * nothing published → empty state; read error → an error notice (never stale or invented
  * results). Loading: loading.tsx.
@@ -70,10 +70,10 @@ export default async function LeaderboardPage() {
           <ComingSoonPanel icon={icon}>{placeholders.leaderboardEmpty}</ComingSoonPanel>
         ) : (
           <div className="flex flex-col gap-12 lg:gap-16">
+            <TrophyBoard trophy="sports" board={data.boards.sports} />
             <TrophyBoard trophy="technomedh" board={data.boards.technomedh} />
             <TrophyBoard trophy="cultural-events" board={data.boards["cultural-events"]} />
             <DanceResults dance={data.dance} />
-            <TrophyBoard trophy="sports" board={data.boards.sports} />
             <div className="grid gap-4 sm:grid-cols-2">
               {WINNER_ONLY_TROPHIES.map((trophy) => (
                 <WinnerOnlyCard
