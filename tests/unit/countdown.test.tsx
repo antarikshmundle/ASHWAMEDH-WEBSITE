@@ -366,7 +366,8 @@ describe("placement", () => {
     settings = repositorySettings;
     const without = html(await HomeHero());
     expect(without).not.toContain("Festival countdown");
-    expect(without).toContain("Coming Soon");
+    expect(without).toContain("Explore Events");
+    expect(without).toContain('href="/events"');
 
     settings = {
       ...repositorySettings,
@@ -375,7 +376,7 @@ describe("placement", () => {
     };
     const withCountdown = html(await HomeHero());
     expect(withCountdown).toContain('aria-label="Festival countdown"');
-    expect(withCountdown).toContain("Coming Soon");
+    expect(withCountdown).toContain("Explore Events");
     expect(withCountdown.indexOf("Festival countdown")).toBeGreaterThan(
       withCountdown.indexOf("hero-rule"),
     );

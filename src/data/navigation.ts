@@ -73,6 +73,13 @@ export const verifyCertificateLink: NavItem = {
  */
 export const leaderboardLink: NavItem = { label: "Leaderboard", href: "/leaderboard" };
 
+/**
+ * Call-to-action buttons (OD-12, owner 2026-12-16: the festival is live, so the pre-launch
+ * "Coming Soon" status is replaced by active links). Navbar (desktop + mobile menu) and hero.
+ */
+export const headerCta: NavItem = leaderboardLink;
+export const heroCta: NavItem = { label: "Explore Events", href: "/events" };
+
 export function isActive(pathname: string, item: NavItem): boolean {
   if (item.href === "/") return pathname === "/";
   const prefixes = item.match ?? [item.href];

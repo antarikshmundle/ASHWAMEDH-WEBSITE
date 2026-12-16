@@ -4,6 +4,7 @@ import { HeroBackdrop } from "@/components/art/hero-backdrop";
 import { HeroMotion } from "@/components/home/hero-motion";
 import { Countdown } from "@/components/ui/countdown";
 import { AshwamedhLogoNative } from "@/components/ui/logos";
+import { heroCta } from "@/data/navigation";
 import { site } from "@/data/site";
 import { verticals } from "@/data/verticals";
 import { loadFestivalSettings } from "@/lib/cms/settings";
@@ -20,7 +21,7 @@ import { HERO_LOGO_ID } from "@/lib/constants";
  *   OD-07 copy area, mirrored row for row until official copy exists.
  * - Motion: HeroMotion (GSAP) — entrance, ambient, scroll parallax and desktop pointer drift. The
  *   `data-*` attributes below are its hooks; split text keeps an sr-only copy for assistive tech.
- * - "Coming Soon →" is a non-interactive status (OD-12). "Scroll to explore" works.
+ * - "Explore Events →" links to /events (OD-12, festival live 2026-12-16). "Scroll to explore" works.
  * - Festival countdown (Feature 3) under the tagline rule, only once the admin has set the official
  *   festival start (Festival Settings, IST). Not animated and not a `data-intro` hook, so the hero
  *   motion never hides it. Without a start nothing is rendered.
@@ -159,15 +160,16 @@ export async function HomeHero() {
           </div>
         )}
 
-        {/* OD-12: status — not a link, not focusable, no hover; one light sweep after the entrance */}
-        <p
+        {/* OD-12 (live, 2026-12-16): active CTA; one light sweep after the entrance */}
+        <Link
+          href={heroCta.href}
           data-intro="cta"
-          className="hero-status relative mt-8 inline-flex h-14 w-full max-w-80 cursor-default items-center justify-center gap-3 rounded-md type-button-hero text-fg"
+          className="hero-status relative mt-8 inline-flex h-14 w-full max-w-80 items-center justify-center gap-3 rounded-md type-button-hero text-fg"
         >
           <span aria-hidden data-sheen className="hero-status-sheen" />
-          Coming Soon
+          {heroCta.label}
           <ArrowRight aria-hidden className="size-5" />
-        </p>
+        </Link>
       </div>
 
       <div data-intro="cue" className="relative flex justify-center pb-8">

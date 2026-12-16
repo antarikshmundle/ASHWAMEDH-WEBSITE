@@ -6,7 +6,7 @@ import { Menu, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CollegeLockup } from "@/components/ui/college-lockup";
 import { AshwamedhLogo } from "@/components/ui/logos";
-import { isActive, primaryNav, type NavItem } from "@/data/navigation";
+import { headerCta, isActive, primaryNav, type NavItem } from "@/data/navigation";
 import { site } from "@/data/site";
 import { HERO_LOGO_ID } from "@/lib/constants";
 
@@ -95,10 +95,13 @@ export function SiteHeader() {
           </nav>
 
           <div className="flex items-center gap-3">
-            {/* OD-12: status, not a link — not focusable, no hover. */}
-            <p className="hidden h-11 cursor-default items-center rounded-md border border-accent/55 px-5 type-button whitespace-nowrap text-fg xl:inline-flex">
-              Coming Soon
-            </p>
+            {/* OD-12 (live, 2026-12-16): active CTA. */}
+            <Link
+              href={headerCta.href}
+              className="hidden h-11 items-center rounded-md border border-accent/55 px-5 type-button whitespace-nowrap text-fg transition-[border-color,box-shadow] duration-150 hover:border-accent hover:shadow-[0_0_14px_color-mix(in_oklab,var(--accent)_45%,transparent)] xl:inline-flex"
+            >
+              {headerCta.label}
+            </Link>
             <button
               type="button"
               onClick={() => setMenuOpen(true)}
@@ -258,9 +261,13 @@ function MobileMenu({
       </nav>
 
       <div className="container-site flex flex-col gap-6 pt-8 pb-[max(2rem,env(safe-area-inset-bottom))]">
-        <p className="flex h-12 cursor-default items-center justify-center rounded-md border border-accent/55 type-button text-fg">
-          Coming Soon
-        </p>
+        <Link
+          href={headerCta.href}
+          onClick={onClose}
+          className="flex h-12 items-center justify-center rounded-md border border-accent/55 type-button text-fg transition-colors duration-150 hover:border-accent"
+        >
+          {headerCta.label}
+        </Link>
         <CollegeLockup variant="menu" />
       </div>
     </div>

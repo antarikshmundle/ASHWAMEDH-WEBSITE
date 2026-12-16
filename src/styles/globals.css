@@ -370,7 +370,7 @@
   );
 }
 
-/* Status CTA ("Coming Soon", OD-12): non-interactive; one sheen passes after the entrance. */
+/* Hero CTA ("Explore Events", OD-12): one sheen passes after the entrance; brighter on hover. */
 .hero-status {
   background: linear-gradient(
     180deg,
@@ -382,6 +382,12 @@
     0 0 20px color-mix(in oklab, var(--accent) 22%, transparent),
     inset 0 0 16px color-mix(in oklab, var(--accent) 12%, transparent);
   overflow: hidden;
+  transition: box-shadow 150ms ease;
+}
+.hero-status:hover {
+  box-shadow:
+    0 0 28px color-mix(in oklab, var(--accent) 38%, transparent),
+    inset 0 0 18px color-mix(in oklab, var(--accent) 18%, transparent);
 }
 .hero-status-sheen {
   position: absolute;

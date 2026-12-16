@@ -3,6 +3,13 @@
 Clarifications and corrections from the project owner. These take precedence over
 [master-prompt-v1.md](./master-prompt-v1.md) where they conflict. Newest first.
 
+## 2026-12-16 — Live CTAs (OD-12 resolved)
+
+Owner decision: ASHWAMEDH 2026 is live, so the pre-launch "Coming Soon" status CTAs are replaced by
+active links, as OD-12 foresaw. The navbar CTA (desktop and mobile menu) is **Leaderboard** →
+`/leaderboard`; the hero CTA is **Explore Events →** → `/events`. Labels and links live in
+`src/data/navigation.ts` (`headerCta`, `heroCta`). Visual style unchanged; hover/focus added.
+
 ## 2026-12-11 — Event renames (INV-04, INV-05)
 
 Owner correction. Repository change only; no database change, no seed, no deployment.
