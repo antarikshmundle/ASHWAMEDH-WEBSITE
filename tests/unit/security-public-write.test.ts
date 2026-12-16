@@ -103,10 +103,17 @@ async function run(
 afterEach(() => vi.restoreAllMocks());
 
 describe("publicWritesStatus", () => {
-  it("is unavailable today: the privacy notice is not approved", () => {
-    expect(privacyNotice).toBeNull();
-    const status = publicWritesStatus(env, privacyNotice, "site-key");
-    expect(status).toEqual({ available: false, missing: ["APPROVED_PRIVACY_NOTICE"] });
+  it("is available once everything is configured: the privacy notice v1.0 is approved", () => {
+    expect(privacyNotice).not.toBeNull();
+    expect(publicWritesStatus(env, privacyNotice, "site-key")).toEqual({
+      available: true,
+      missing: [],
+    });
+    // Without the notice the forms stay closed.
+    expect(publicWritesStatus(env, null, "site-key")).toEqual({
+      available: false,
+      missing: ["APPROVED_PRIVACY_NOTICE"],
+    });
   });
 
   it("lists every missing requirement", () => {

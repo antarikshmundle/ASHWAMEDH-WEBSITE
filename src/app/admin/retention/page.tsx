@@ -65,7 +65,7 @@ export default async function RetentionPage() {
 
       <section aria-labelledby="future-title" className="mt-12">
         <h2 id="future-title" className="type-title text-fg">
-          Not purged yet (later phase or decision pending)
+          Not purged here
         </h2>
         <ul className="mt-3 flex flex-col gap-2 type-body-sm">
           {FUTURE_POLICIES.map((p) => (

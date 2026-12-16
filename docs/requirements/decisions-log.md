@@ -3,6 +3,20 @@
 Clarifications and corrections from the project owner. These take precedence over
 [master-prompt-v1.md](./master-prompt-v1.md) where they conflict. Newest first.
 
+## 2026-12-16 — Privacy notice v1.0 approved (public forms)
+
+Owner approval of the privacy notice in `src/data/privacy.ts` (version 1.0, effective 2026-12-16),
+covering Help Desk, Feedback, Lost & Found and Certificate verification. Retention, as approved:
+
+- Help Desk queries: deleted within 90 days after the query is closed (existing retention tool).
+- Feedback, and Lost & Found reports and claims: deleted within 30 days after the festival ends.
+  Feedback cleanup was added to `/admin/retention` (and `npm run cms:purge`) with the same rule as
+  Lost & Found; no database change.
+- Certificate records: remain active while certificate verification is offered.
+- Deletion is manual: an administrator runs `/admin/retention`.
+
+The approved text supersedes the open items of `docs/privacy/privacy-notice-draft.md`.
+
 ## 2026-12-16 — Live CTAs (OD-12 resolved)
 
 Owner decision: ASHWAMEDH 2026 is live, so the pre-launch "Coming Soon" status CTAs are replaced by

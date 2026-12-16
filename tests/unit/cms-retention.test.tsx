@@ -6,6 +6,8 @@ import { describePurge, purgeState } from "@/lib/retention-report";
 import {
   FUTURE_POLICIES,
   RETENTION_POLICIES,
+  countExpiredFeedback,
+  purgeFeedback,
   purgePolicy,
   retentionPolicy,
   type RetentionPolicy,
@@ -101,12 +103,17 @@ describe("purgePolicy", () => {
     expect(purgeState(undefined, null)).toBe("incomplete");
   });
 
-  it("rate limits, Help Desk (Feature 5) and Lost & Found (Feature 8) are purgeable; Feedback is pending", () => {
-    expect(RETENTION_POLICIES.map((p) => p.id)).toEqual(["rate-limits", "help-desk", "lost-found"]);
+  it("rate limits, Help Desk, Lost & Found and Feedback are purgeable; certificates are kept", () => {
+    expect(RETENTION_POLICIES.map((p) => p.id)).toEqual([
+      "rate-limits",
+      "help-desk",
+      "lost-found",
+      "feedback",
+    ]);
     expect(retentionPolicy("help-desk")?.policy).toMatch(/90 days after .*resolved or closed/);
     expect(retentionPolicy("lost-found")?.policy).toMatch(/30 days after the festival ends/);
-    expect(FUTURE_POLICIES.map((p) => p.label).join(" ")).not.toMatch(/Help Desk|Lost/);
-    expect(FUTURE_POLICIES.map((p) => p.label)).toEqual(["Feedback"]);
+    expect(retentionPolicy("feedback")?.policy).toMatch(/30 days after the festival ends/);
+    expect(FUTURE_POLICIES.map((p) => p.label)).toEqual(["Certificate records"]);
   });
 
   it("Help Desk: the service-role functions; before the migration 0 eligible and nothing deleted", async () => {
@@ -133,6 +140,115 @@ describe("purgePolicy", () => {
     await expect(policy.count(broken as unknown as SupabaseClient)).rejects.toThrow(/down/);
     const outcome = await purgePolicy(policy, broken as unknown as SupabaseClient);
     expect(outcome.state).toBe("error");
+  });
+});
+
+/**
+ * A minimal fake of the PostgREST calls the Feedback policy makes: festival_settings (the end
+ * time) and feedback_entries (count / oldest ids / delete by id).
+ */
+function feedbackClient(opts: {
+  endsAt: string | null;
+  ids?: string[];
+  settingsError?: { code: string; message: string };
+  entriesError?: { code: string; message: string };
+}) {
+  let rows = [...(opts.ids ?? [])];
+  const deleteCalls: string[][] = [];
+  const from = vi.fn((table: string) => {
+    if (table === "festival_settings") {
+      return {
+        select: () => ({
+          eq: () => ({
+            maybeSingle: async () =>
+              opts.settingsError
+                ? { data: null, error: opts.settingsError }
+                : { data: { festival_ends_at: opts.endsAt }, error: null },
+          }),
+        }),
+      };
+    }
+    return {
+      select: (_cols: string, options?: { head?: boolean }) =>
+        options?.head
+          ? Promise.resolve(
+              opts.entriesError
+                ? { count: null, error: opts.entriesError }
+                : { count: rows.length, error: null },
+            )
+          : {
+              order: () => ({
+                limit: async (n: number) =>
+                  opts.entriesError
+                    ? { data: null, error: opts.entriesError }
+                    : { data: rows.slice(0, n).map((id) => ({ id })), error: null },
+              }),
+            },
+      delete: () => ({
+        in: (_col: string, ids: string[]) => ({
+          select: async () => {
+            deleteCalls.push(ids);
+            rows = rows.filter((id) => !ids.includes(id));
+            return { data: ids.map((id) => ({ id })), error: null };
+          },
+        }),
+      }),
+    };
+  });
+  return { client: { from } as unknown as SupabaseClient, from, deleteCalls, left: () => rows };
+}
+
+describe("Feedback retention (30 days after the festival ends)", () => {
+  const ends = "2027-02-12T18:30:00.000Z";
+  const before = new Date("2027-03-14T18:29:59.000Z"); // 30 days minus one second
+  const after = new Date("2027-03-14T18:30:00.000Z"); // exactly 30 days
+
+  it("nothing is eligible while the festival end is not set, or before 30 days have passed", async () => {
+    const unset = feedbackClient({ endsAt: null, ids: ["a", "b"] });
+    expect(await countExpiredFeedback(unset.client, after)).toBe(0);
+    expect(await purgeFeedback(unset.client, 100, after)).toBe(0);
+    const early = feedbackClient({ endsAt: ends, ids: ["a", "b"] });
+    expect(await countExpiredFeedback(early.client, before)).toBe(0);
+    expect(await purgeFeedback(early.client, 100, before)).toBe(0);
+    expect(early.deleteCalls).toEqual([]);
+    expect(early.left()).toEqual(["a", "b"]);
+  });
+
+  it("after 30 days: counts every entry and deletes oldest first, in bounded batches", async () => {
+    const f = feedbackClient({ endsAt: ends, ids: ["a", "b", "c"] });
+    expect(await countExpiredFeedback(f.client, after)).toBe(3);
+    expect(await purgeFeedback(f.client, 2, after)).toBe(2);
+    expect(f.deleteCalls).toEqual([["a", "b"]]);
+    expect(await purgeFeedback(f.client, 2, after)).toBe(1);
+    expect(await purgeFeedback(f.client, 2, after)).toBe(0);
+    expect(f.left()).toEqual([]);
+    await expect(purgeFeedback(f.client, 0, after)).rejects.toThrow(/invalid batch/);
+  });
+
+  it("missing tables mean nothing stored (0); other errors are errors, never complete", async () => {
+    const missing = { code: "PGRST205", message: "missing" };
+    expect(
+      await countExpiredFeedback(
+        feedbackClient({ endsAt: ends, settingsError: missing }).client,
+        after,
+      ),
+    ).toBe(0);
+    expect(
+      await countExpiredFeedback(
+        feedbackClient({ endsAt: ends, entriesError: missing }).client,
+        after,
+      ),
+    ).toBe(0);
+    const down = feedbackClient({ endsAt: ends, entriesError: { code: "57P01", message: "down" } });
+    await expect(countExpiredFeedback(down.client, after)).rejects.toThrow(/down/);
+    await expect(purgeFeedback(down.client, 10, after)).rejects.toThrow(/down/);
+  });
+
+  it("is the policy the admin page and the CLI run", async () => {
+    const policy = retentionPolicy("feedback")!;
+    const f = feedbackClient({ endsAt: "2000-01-01T00:00:00.000Z", ids: ["a"] });
+    const outcome = await purgePolicy(policy, f.client);
+    expect(outcome).toMatchObject({ id: "feedback", deleted: 1, remaining: 0, state: "complete" });
   });
 });
 

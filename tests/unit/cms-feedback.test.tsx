@@ -87,11 +87,10 @@ describe("validation", () => {
     expect(canPublish({ publishConsent: true, comment: "Good", status: "flagged" })).toBe(false);
   });
 
-  it("retention: no policy is invented — Feedback is listed as an owner decision, nothing purged", () => {
-    expect(RETENTION_POLICIES.map((p) => p.id)).not.toContain("feedback");
-    const feedback = FUTURE_POLICIES.find((p) => p.label === "Feedback");
-    expect(feedback?.policy).toMatch(/not decided by the owner/);
-    expect(feedback?.policy).toMatch(/nothing is purged automatically/);
+  it("retention: Feedback is purgeable 30 days after the festival ends (privacy notice v1.0)", () => {
+    const feedback = RETENTION_POLICIES.find((p) => p.id === "feedback");
+    expect(feedback?.policy).toMatch(/30 days after the festival ends/);
+    expect(FUTURE_POLICIES.some((p) => p.label === "Feedback")).toBe(false);
   });
 });
 
@@ -744,7 +743,8 @@ describe("admin view", () => {
     vi.resetModules();
     const page = await import("@/app/admin/feedback/page");
     const t = text(html(await page.default()));
-    expect(t).toContain("privacy notice has not been approved");
+    expect(t).not.toContain("privacy notice has not been approved");
+    expect(t).toContain("NEXT_PUBLIC_TURNSTILE_SITE_KEY");
     expect(t).not.toContain("turnstile-secret");
     expect(t).toContain("No feedback yet.");
   });

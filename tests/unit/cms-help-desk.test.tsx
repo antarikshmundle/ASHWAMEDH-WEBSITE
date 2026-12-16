@@ -646,7 +646,7 @@ describe("admin view", () => {
     vi.resetModules();
     const page = await import("@/app/admin/help-desk/page");
     const t = text(html(await page.default()));
-    expect(t).toContain("privacy notice has not been approved");
+    expect(t).not.toContain("privacy notice has not been approved");
     expect(t).toContain("NEXT_PUBLIC_TURNSTILE_SITE_KEY");
     expect(t).not.toContain("turnstile-secret");
     expect(t).not.toContain("h".repeat(40));

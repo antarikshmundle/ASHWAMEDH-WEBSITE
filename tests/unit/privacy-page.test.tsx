@@ -7,20 +7,37 @@ import { privacyNotice } from "@/data/privacy";
 import { footerLegalLinks, footerQuickLinks } from "@/data/navigation";
 import { placeholders } from "@/lib/display";
 
-/** Phase 0 privacy: the draft is never published; /privacy and the footer link exist. */
+/** Privacy: the owner-approved notice v1.0 (2026-12-16) is published; /privacy and the footer link exist. */
 
 const html = (node: React.ReactNode) => renderToString(node).replace(/<!-- -->/g, "");
 
-describe("privacy notice (Phase 0)", () => {
-  it("is not approved: privacyNotice is null", () => {
-    expect(privacyNotice).toBeNull();
+describe("privacy notice", () => {
+  it("is the approved v1.0 with the owner's retention periods", () => {
+    expect(privacyNotice).not.toBeNull();
+    expect(privacyNotice!.version).toBe("1.0");
+    expect(privacyNotice!.effectiveDate).toBe("2026-12-16");
+    const text = privacyNotice!.sections.flatMap((s) => [s.heading, ...s.paragraphs]).join(" ");
+    expect(text).toContain(
+      "Help Desk queries are deleted within 90 days after the query is closed.",
+    );
+    expect(text).toContain(
+      "Feedback, and Lost & Found reports and claims, are deleted within 30 days after the festival ends.",
+    );
+    expect(text).toMatch(/Certificate records remain active/);
+    for (const form of ["Help Desk", "Feedback", "Lost & Found", "Certificate verification"]) {
+      expect(privacyNotice!.sections.map((s) => s.heading)).toContain(form);
+    }
+    // Never published with review markers or placeholders.
+    expect(text).not.toMatch(/DRAFT|\[|owner to|TBA/);
   });
 
-  it("/privacy shows the placeholder, not the draft", () => {
+  it("/privacy shows the approved notice, not the placeholder", () => {
     const out = html(<PrivacyPage />);
-    expect(out).toContain(placeholders.privacy);
+    expect(out).not.toContain(placeholders.privacy);
     expect(out).not.toContain("DRAFT");
-    expect(out).not.toContain("password-protected");
+    expect(out).toContain("Version 1.0");
+    expect(out).toContain("2026-12-16");
+    expect(out).toContain("How long we keep it");
   });
 
   it("the footer links to /privacy outside the locked Quick Links", async () => {
