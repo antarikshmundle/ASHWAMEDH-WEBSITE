@@ -29,22 +29,28 @@ import {
 import type { EventRecord } from "@/types/festival";
 import type { PublicEventWinners } from "@/lib/cms/results";
 import { EventWinners } from "@/components/sections/results/event-winners";
+import { ContactPresidentButton } from "@/components/sections/contact-president";
+import type { EventRegistrationCta } from "@/lib/registration";
 
 /**
  * Reusable event-detail template (reference panel 05, docs/ux/event-discovery.md §7).
  * Every field renders from data; unknown values show TBA / Coming Soon in place.
  * `winners`: this event's published, active results (R2-6) — rendered immediately below the tabs,
  * and nothing at all when there are none.
+ * `registration`: the CTA from the registration mode (src/lib/registration.ts); without it, the
+ * event's own registration status decides, as before.
  */
 export function EventDetail({
   event,
   winners = [],
+  registration: cta,
 }: {
   event: EventRecord;
   winners?: PublicEventWinners[string];
+  registration?: EventRegistrationCta;
 }) {
   const vertical = getVertical(event.category);
-  const registration = registrationState(event);
+  const registration: EventRegistrationCta = cta ?? registrationState(event);
   const pdf = pdfState(event.pdf);
   const variant = getEventsByVertical(event.category).findIndex((e) => e.slug === event.slug);
 
@@ -53,6 +59,8 @@ export function EventDetail({
       <PrimaryLink href={registration.href} external>
         {registration.label}
       </PrimaryLink>
+    ) : registration.kind === "contact" ? (
+      <ContactPresidentButton label={registration.label} president={registration.president} />
     ) : (
       <DisabledCta full>{registration.label}</DisabledCta>
     );
@@ -150,6 +158,9 @@ export function EventDetail({
               </div>
               {registration.kind === "opening-soon" && (
                 <p className="mt-3 type-meta text-fg-muted">{REGISTRATION_PROCESS}</p>
+              )}
+              {registration.kind === "contact-pending" && (
+                <p className="mt-3 type-meta text-fg-muted">{placeholders.presidentContact}</p>
               )}
               {registration.kind === "open" && event.registrationDeadline && (
                 <p className="mt-3 type-meta text-fg-muted">

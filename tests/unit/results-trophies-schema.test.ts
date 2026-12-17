@@ -156,7 +156,7 @@ beforeAll(async () => {
     .filter((f) => f.endsWith(".sql"))
     .sort();
   expect(files).toContain(MIGRATION);
-  expect(files.at(-1)).toBe(MIGRATION);
+  // Later migrations (registration, 2026-12-19) are additive and leave the results tables alone.
   for (const file of files) await db.exec(readFileSync(join(MIGRATIONS, file), "utf8"));
   await db.exec(
     "insert into public.events_content (event_slug) values ('zero-code'), ('extempore'), ('cricket'), ('hackathon')",

@@ -3,7 +3,9 @@ import { notFound, permanentRedirect, unstable_rethrow } from "next/navigation";
 import { EventDetail } from "@/components/sections/event-detail";
 import { eventInventory, getEventBySlug, legacyEventSlugs, resolveEventSlug } from "@/data/events";
 import { loadEvent } from "@/lib/cms/events";
+import { loadRegistration } from "@/lib/cms/registration";
 import { loadPublicEventWinners, type PublicEventWinners } from "@/lib/cms/results";
+import { eventRegistrationCta, type EventRegistrationCta } from "@/lib/registration";
 import { site } from "@/data/site";
 import { getVertical } from "@/data/verticals";
 import { baseOpenGraph } from "@/lib/metadata";
@@ -63,5 +65,16 @@ export default async function EventPage({ params }: PageProps<"/events/[slug]">)
     unstable_rethrow(error);
     console.error(`[cms] reading the event winners failed: ${(error as Error).message}`);
   }
-  return <EventDetail event={event} winners={winners?.[event.slug] ?? []} />;
+  // Registration mode and department president (owner 2026-12-17). A read failure falls back to the
+  // event's own registration status — the page still renders.
+  let registration: EventRegistrationCta | undefined;
+  try {
+    registration = eventRegistrationCta(event, await loadRegistration());
+  } catch (error) {
+    unstable_rethrow(error);
+    console.error(`[cms] reading the registration settings failed: ${(error as Error).message}`);
+  }
+  return (
+    <EventDetail event={event} winners={winners?.[event.slug] ?? []} registration={registration} />
+  );
 }

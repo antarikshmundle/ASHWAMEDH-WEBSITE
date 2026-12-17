@@ -43,6 +43,10 @@ export const CMS_TABLES = {
   tieResolutions: "trophy_tie_resolutions",
   /** Read-only for the application: written exclusively by the database audit triggers. */
   resultsHistory: "results_history",
+  /** Registration modes and the Department President directory (20261219120000_cms_registration.sql). */
+  registrationSettings: "registration_settings",
+  eventRegistrationModes: "event_registration_modes",
+  departmentPresidents: "department_presidents",
 } as const;
 
 export const BUCKETS = {
@@ -196,3 +200,9 @@ export const RESULTS_TAG = "cms:results";
  * (expireResultsSettings).
  */
 export const RESULTS_SETTINGS_TAG = "cms:results-settings";
+
+/**
+ * Registration (event pages): the global mode, per-event modes and the PUBLISHED department
+ * presidents only. Unpublished entries are never read through this tag.
+ */
+export const REGISTRATION_TAG = "cms:registration";

@@ -20,6 +20,7 @@ const sections: readonly { name: string; href?: string }[] = [
   { name: "Team", href: "/admin/team" },
   { name: "Sponsors & Partners", href: "/admin/sponsors" },
   { name: "Emergency Contacts", href: "/admin/emergency-contacts" },
+  { name: "Registration", href: "/admin/registration" },
   { name: "Leaderboard", href: "/admin/leaderboard" },
   { name: "Results & Trophies", href: "/admin/results" },
   { name: "Help Desk", href: "/admin/help-desk" },

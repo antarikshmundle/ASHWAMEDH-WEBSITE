@@ -17,6 +17,8 @@ export const scheduleStatus = { lead: "Schedule", accent: "Releasing Soon" } as 
 
 /** Content-block placeholders, one sentence each (state table). */
 export const placeholders = {
+  /** Contact-president mode before the department's president is published (registration). */
+  presidentContact: "The department president's contact details will be added soon.",
   description: "Details coming soon.",
   rules: "Rules will be published with the official event PDF.",
   eligibility: "Eligibility details coming soon.",

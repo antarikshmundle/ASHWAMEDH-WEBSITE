@@ -11,6 +11,7 @@ import {
   FEEDBACK_TAG,
   CERTIFICATES_TAG,
   LOST_FOUND_TAG,
+  REGISTRATION_TAG,
   RESULTS_SETTINGS_TAG,
   RESULTS_TAG,
   SETTINGS_TAG,
@@ -111,4 +112,10 @@ export async function expireResultsSettings(): Promise<void> {
   await requireAdmin();
   updateTag(RESULTS_SETTINGS_TAG);
   updateTag(RESULTS_TAG);
+}
+
+/** Refresh after a registration mode or Department President change: every event page. */
+export async function expireRegistration(): Promise<void> {
+  await requireAdmin();
+  updateTag(REGISTRATION_TAG);
 }

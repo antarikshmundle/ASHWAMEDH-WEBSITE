@@ -3,6 +3,25 @@
 Clarifications and corrections from the project owner. These take precedence over
 [master-prompt-v1.md](./master-prompt-v1.md) where they conflict. Newest first.
 
+## 2026-12-17 — Registration modes and "Contact Dept. President to Register"
+
+Owner direction: registration for events is handled internally by the department presidents.
+
+- **Modes** (`/admin/registration`): `open` (the event's own registration status and official form
+  link, as before), `opening_soon`, `contact_president`, `closed`. One global default
+  (**`contact_president`**) plus optional per-event modes. Stored in `registration_settings` and
+  `event_registration_modes` (migration `20261219120000_cms_registration.sql`); `events_content`
+  is unchanged.
+- **Contact Dept. President to Register:** the event page's primary CTA opens a dialog with the
+  department, the president's name and number, and Call (`tel:+91…`) / WhatsApp
+  (`https://wa.me/91…`) buttons.
+- **Directory:** `department_presidents`, one per department of `src/data/departments.ts`, edited
+  in `/admin/registration`. Nothing is seeded — names and numbers come only from the admin — and an
+  entry shows only once Published. Until then the event shows the label as a status with "The
+  department president's contact details will be added soon."
+- Events without a department (Sports, some Cultural events) cannot use the contact mode: they
+  keep their own registration status.
+
 ## 2026-12-16 — Privacy notice v1.0 approved (public forms)
 
 Owner approval of the privacy notice in `src/data/privacy.ts` (version 1.0, effective 2026-12-16),
