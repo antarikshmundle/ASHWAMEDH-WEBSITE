@@ -193,6 +193,31 @@ describe("buildDirectory", () => {
     ]);
     expect(dir.teamGroups[0]!.members[1]!.photo).toBeNull();
   });
+
+  it("team categories: the fixed order first (case / spaces ignored), then the rest as entered", () => {
+    const dir = buildDirectory(
+      [
+        row(1, { group_label: "President" }),
+        row(2, { group_label: "Media" }),
+        row(3, { group_label: "technical" }),
+        row(4, { group_label: "Core Team" }),
+        row(5, { group_label: " Overall  Management Committee " }),
+        row(6, { group_label: "Overall Management Committee" }),
+        row(7, { group_label: "Hospitality" }),
+        row(8, { group_label: "President" }),
+      ] as never,
+      ORIGIN,
+    );
+    expect(dir.teamGroups.map((g) => [g.label, g.members.map((m) => m.name)])).toEqual([
+      [" Overall  Management Committee ", ["Person 5"]],
+      ["Overall Management Committee", ["Person 6"]],
+      ["President", ["Person 1", "Person 8"]],
+      ["technical", ["Person 3"]],
+      ["Core Team", ["Person 4"]],
+      ["Media", ["Person 2"]],
+      ["Hospitality", ["Person 7"]],
+    ]);
+  });
 });
 
 /* ---------- mocked Supabase: loader, services, actions, uploads ---------- */

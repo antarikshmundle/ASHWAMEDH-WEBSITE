@@ -3,6 +3,13 @@
 Clarifications and corrections from the project owner. These take precedence over
 [master-prompt-v1.md](./master-prompt-v1.md) where they conflict. Newest first.
 
+## 2026-12-17 — Team category order
+
+Owner request. On `/team`, the Ashwamedh Team category sections follow a fixed order:
+Overall Management Committee, President, Technical, Core Team (`src/data/team.ts`, matched
+ignoring case and extra spaces); any other category follows in the admin's order. Profiles and
+their order inside each category are unchanged.
+
 ## 2026-12-17 — Gallery caption optional; bulk upload
 
 Owner request. The gallery caption is optional in `/admin/gallery`: an empty caption is saved as

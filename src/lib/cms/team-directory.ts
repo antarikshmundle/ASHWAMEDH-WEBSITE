@@ -1,5 +1,6 @@
 import "server-only";
 import { cache } from "react";
+import { teamCategoryOrder } from "@/data/team";
 import { requireAdmin } from "@/lib/admin/auth";
 import { directoryOrder } from "@/lib/team-directory";
 import { publicFileUrl } from "./client";
@@ -15,7 +16,8 @@ import { cmsAdminClient, cmsPublicReadClient } from "./server";
  * Team, from team_members, plus the directory's visibility switch (team_directory_settings).
  *
  * Public: only PUBLISHED profiles, only while the directory is visible, authorities first (by
- * hierarchy, then the admin's order), then team profiles grouped by category in the admin's order.
+ * hierarchy, then the admin's order), then team profiles grouped by category: the categories in
+ * src/data/team.ts first, in that order, then the rest in the admin's order.
  * Read through the data cache (cms:team). Repository mode, or before the migrations: nothing, and
  * the page keeps its Coming Soon state. Before the directory migration only (the 10.6 table without
  * the new columns), the old list still shows: names and roles as team profiles, no photos.
@@ -95,9 +97,14 @@ const ordered = (rows: TeamRow[]) =>
     })),
   ).map(({ row }) => row);
 
+const categoryKey = (label: string) => label.trim().replace(/\s+/g, " ").toLowerCase();
+const CATEGORY_RANK = new Map(teamCategoryOrder.map((label, i) => [categoryKey(label), i]));
+const categoryRank = (label: string) => CATEGORY_RANK.get(categoryKey(label)) ?? CATEGORY_RANK.size;
+
 /**
- * Pure: published rows → the public directory (authorities first; team grouped by category in the
- * order of each category's first profile). Exported for tests.
+ * Pure: published rows → the public directory (authorities first; team grouped by category: the
+ * fixed category order of src/data/team.ts first, then the order of each other category's first
+ * profile). Exported for tests.
  */
 export function buildDirectory(rows: TeamRow[], projectUrl: string): PublicTeamDirectory {
   const profile = (row: TeamRow): PublicProfile => {
@@ -123,7 +130,11 @@ export function buildDirectory(rows: TeamRow[], projectUrl: string): PublicTeamD
     group.members.push(profile(row));
     groups.set(row.group_label, group);
   }
-  return { authorities, teamGroups: [...groups.values()] };
+  // Array.prototype.sort is stable: unlisted categories keep the order of their first profile.
+  const teamGroups = [...groups.values()].sort(
+    (a, b) => categoryRank(a.label) - categoryRank(b.label),
+  );
+  return { authorities, teamGroups };
 }
 
 const EMPTY: PublicTeamDirectory = { authorities: [], teamGroups: [] };
