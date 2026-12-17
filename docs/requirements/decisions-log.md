@@ -3,6 +3,16 @@
 Clarifications and corrections from the project owner. These take precedence over
 [master-prompt-v1.md](./master-prompt-v1.md) where they conflict. Newest first.
 
+## 2026-12-17 — Gallery caption optional; bulk upload
+
+Owner request. The gallery caption is optional in `/admin/gallery`: an empty caption is saved as
+`galleryDefaultCaption` ("ASHWAMEDH 2026", `src/data/festival.ts`), so the database rule
+(non-empty caption) is unchanged and no migration is needed. Images from a previous edition still
+need a typed caption naming that edition / year (OD 10.6-3). `scripts/gallery-bulk-upload.mjs`
+converts a local folder to WebP (longest side 1600 px, metadata stripped) and, only with
+`--upload`, copies the files to `ashwamedh-images/gallery/` and inserts every `cms_files` +
+`gallery_items` row in one transaction (source `owner-confirmed`; Draft unless `--status published`).
+
 ## 2026-12-17 — Registration modes and "Contact Dept. President to Register"
 
 Owner direction: registration for events is handled internally by the department presidents.

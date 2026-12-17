@@ -75,3 +75,9 @@ export const scheduleRows = (
  * arrive with the CMS schedule editor (docs/architecture/admin-cms.md, 10.5).
  */
 export const scheduleDays: readonly { label: string; date: string | null }[] | null = null;
+
+/**
+ * Gallery caption used when the admin leaves the caption empty (owner decision 2026-12-17). For
+ * images from a previous edition, type a caption with that edition / year instead.
+ */
+export const galleryDefaultCaption = "ASHWAMEDH 2026";

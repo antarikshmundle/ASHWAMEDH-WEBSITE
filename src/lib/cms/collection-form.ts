@@ -4,12 +4,14 @@ import {
   type AuthorityTier,
   type ProfileType,
 } from "@/lib/team-directory";
+import { galleryDefaultCaption } from "@/data/festival";
 import { isPastOrToday, type FieldErrors } from "./event-form";
 
 /**
  * Gallery items and team members (Phase 10.6): validation and payloads. Pure — no I/O. Every
  * item needs its official source; the database repeats these rules. Nothing is invented: empty
- * required fields are errors, never defaults.
+ * required fields are errors, never defaults — except the gallery caption, whose owner-approved
+ * default is `galleryDefaultCaption`.
  */
 
 export const COLLECTION_LIMITS = {
@@ -106,15 +108,18 @@ export type GalleryPayload = SourcePayload & {
 };
 
 /**
- * A gallery item. The caption must state what and when — for a previous edition, the edition /
- * year (OD 10.6-3); that is checked by the admin against the official source, not guessed here.
+ * A gallery item. The caption is optional: empty = `galleryDefaultCaption` (owner decision
+ * 2026-12-17). A typed caption states what and when — for a previous edition, the edition / year
+ * (OD 10.6-3); that is checked by the admin against the official source, not guessed here.
  */
 export function validateGalleryItem(
   values: GalleryValues,
   today = new Date(),
 ): Result<GalleryPayload> {
   const errors: FieldErrors = {};
-  const caption = required(errors, "caption", values.caption, COLLECTION_LIMITS.caption, "caption");
+  const caption = clean(values.caption) || galleryDefaultCaption;
+  if (caption.length > COLLECTION_LIMITS.caption)
+    errors.caption = `At most ${COLLECTION_LIMITS.caption} characters.`;
   return result(errors, {
     caption,
     alt_text: alt(errors, values.altText),

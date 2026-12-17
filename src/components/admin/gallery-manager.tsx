@@ -10,6 +10,7 @@ import {
   requestGalleryUploadAction,
   saveGalleryItemAction,
 } from "@/app/admin/gallery/actions";
+import { galleryDefaultCaption } from "@/data/festival";
 import type { AdminGalleryItemView } from "@/types/admin-collections";
 import {
   ResultMessage,
@@ -31,8 +32,7 @@ import { sendFile } from "./send-file";
  */
 
 const EMPTY = { sourceKind: "", sourceReference: "", sourceDate: "" };
-const CAPTION_HINT =
-  "What and when, as officially stated. For a previous edition, include the edition / year (e.g. ASHWAMEDH 2025).";
+const CAPTION_HINT = `Empty = "${galleryDefaultCaption}". Otherwise what and when, as officially stated; for a previous edition, include the edition / year (e.g. ASHWAMEDH 2025).`;
 
 function ItemFields({
   idPrefix,
@@ -50,7 +50,7 @@ function ItemFields({
       <TextField
         id={`${idPrefix}-caption`}
         name="caption"
-        label="Caption"
+        label="Caption (optional)"
         maxLength={200}
         hint={CAPTION_HINT}
         defaultValue={values.caption}

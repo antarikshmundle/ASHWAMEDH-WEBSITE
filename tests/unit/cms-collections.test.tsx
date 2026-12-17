@@ -29,7 +29,7 @@ vi.mock("next/link", () => ({
 }));
 
 describe("validation", () => {
-  it("gallery: caption and a complete source are required; status draft / published", () => {
+  it("gallery: a complete source is required; caption optional (default); status draft / published", () => {
     expect(
       validateGalleryItem(
         { caption: " Inauguration, ASHWAMEDH 2025 ", altText: "", ...SOURCE },
@@ -46,9 +46,13 @@ describe("validation", () => {
         source_date: "2026-10-11",
       },
     });
+    expect(validateGalleryItem({ caption: "  ", altText: "", ...SOURCE }, TODAY)).toMatchObject({
+      ok: true,
+      payload: { caption: "ASHWAMEDH 2026" },
+    });
     const bad = validateGalleryItem(
       {
-        caption: " ",
+        caption: "x".repeat(201),
         altText: "x".repeat(301),
         status: "live",
         sourceKind: "",
@@ -311,7 +315,13 @@ describe("gallery uploads (10.4 pipeline)", () => {
   it("validates caption and source first; then claims (no event), validates bytes, publishes and links", async () => {
     const { finalizeGalleryUpload } = await import("@/lib/cms/media-admin");
     expect(
-      await finalizeGalleryUpload({ ticketId: UUID, caption: "", altText: "", ...SOURCE }),
+      await finalizeGalleryUpload({
+        ticketId: UUID,
+        caption: "",
+        altText: "",
+        ...SOURCE,
+        sourceKind: "",
+      }),
     ).toMatchObject({ ok: false, reason: "invalid" });
     expect(calls).toEqual([]);
 
