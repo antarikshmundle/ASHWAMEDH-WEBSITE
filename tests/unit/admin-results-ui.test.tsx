@@ -535,7 +535,7 @@ describe("form field names match the server contracts (M5)", () => {
     const t = text(markup);
     expect(markup).not.toContain(`id="edit-${U(3)}-department"`);
     expect(markup).not.toContain(`id="void-${U(3)}-voidReason"`);
-    expect(t).toContain("Enter corrected result : Rocketry, 1st: Chemical Engineering");
+    expect(t).toContain("Enter corrected result : Skyspark, 1st: Chemical Engineering");
     expect(t.match(/Enter corrected result/g)).toHaveLength(1);
     // The shortcut only opens the ADD form (which creates a new record); the add form exists.
     expect(markup).toContain('id="add-rocketry-department"');

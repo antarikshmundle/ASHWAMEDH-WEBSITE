@@ -3,6 +3,12 @@
 Clarifications and corrections from the project owner. These take precedence over
 [master-prompt-v1.md](./master-prompt-v1.md) where they conflict. Newest first.
 
+## 2026-12-19 — Rescheduled dates; Skyspark (INV-06)
+
+| #      | Decision                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| INV-06 | Official rescheduled event sheets (2026-12-19). The Aeronautical Technomedh event "Rocketry" is renamed **Skyspark**, and "Ultimate Sociotechnocart" is corrected to **Ultimate Sociotechnocrat**. Names only: both keep their slugs (`rocketry`, `ultimate-sociotechnocart`), URLs, CMS rows, results and history — documented exceptions to the slug rule, like INV-03d, INV-04 and INV-05. The dates of all 14 Technomedh (21 / 22 Dec 2026) and 14 Cultural (23 / 24 Dec 2026) events were updated in the CMS from the same sheets (source `official-pdf`, "Ashwamedh 2026-27 Rescheduled Event sheets", 2026-12-19). |
+
 ## 2026-12-17 — Team category order
 
 Owner request. On `/team`, the Ashwamedh Team category sections follow a fixed order:

@@ -8,9 +8,10 @@ import type { EventIdentity } from "@/types/festival";
  *
  * Slugs are explicit and permanent, frozen so a name change can never silently change a URL.
  * Unchanged events keep their slugs; events renamed in place keep theirs (INV-03d, INV-04,
- * INV-05): `short-film-making` ("Departmental Short Film Making Competition"),
- * `breadboard-competition` ("Bread Board Competition"), `project-competition` ("TECH-AUCTION")
- * and `sketching` ("PENCIL PLUS").
+ * INV-05, INV-06): `short-film-making` ("Departmental Short Film Making Competition"),
+ * `breadboard-competition` ("Bread Board Competition"), `project-competition` ("TECH-AUCTION"),
+ * `sketching` ("PENCIL PLUS"), `rocketry` ("Skyspark") and `ultimate-sociotechnocart`
+ * ("Ultimate Sociotechnocrat", spelling corrected).
  * Removed events are simply absent: their CMS rows, revisions and media stay in the database
  * untouched, and their old URLs 404 (no redirects).
  * Only identity lives here. Official details (rules, fees, coordinators…) are added separately once
@@ -19,7 +20,7 @@ import type { EventIdentity } from "@/types/festival";
 export const eventInventory = [
   {
     slug: "ultimate-sociotechnocart",
-    name: "Ultimate Sociotechnocart",
+    name: "Ultimate Sociotechnocrat",
     category: "technomedh",
     department: "Mechanical Engineering",
   },
@@ -92,7 +93,7 @@ export const eventInventory = [
   },
   {
     slug: "rocketry",
-    name: "Rocketry",
+    name: "Skyspark",
     category: "technomedh",
     department: "Aeronautical Engineering",
   },

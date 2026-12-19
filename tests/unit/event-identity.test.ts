@@ -9,7 +9,7 @@ import { toSlug } from "@/lib/slug";
  */
 const FROZEN: [slug: string, name: string, category: string, department: string | null][] = [
   // INV-03 (owner, 2026-12-10): Technomedh and Cultural in the official registration-form order.
-  ["ultimate-sociotechnocart", "Ultimate Sociotechnocart", "technomedh", "Mechanical Engineering"],
+  ["ultimate-sociotechnocart", "Ultimate Sociotechnocrat", "technomedh", "Mechanical Engineering"],
   ["project-competition", "TECH-AUCTION", "technomedh", "Electrical Engineering"], // INV-04
   ["green-ovation", "Green-ovation", "technomedh", "Chemical Engineering"],
   ["technical-ad-mad-show", "Technical AD-MAD Show", "technomedh", "Biotechnology"],
@@ -27,7 +27,7 @@ const FROZEN: [slug: string, name: string, category: string, department: string 
   ["business-ideathon", "Business Ideathon", "technomedh", "Industrial IOT"],
   ["robo-craft", "Robo-Craft", "technomedh", "Robotics and AI"],
   ["short-film-making", "Departmental Short Film Making Competition", "technomedh", "AI & DS"],
-  ["rocketry", "Rocketry", "technomedh", "Aeronautical Engineering"],
+  ["rocketry", "Skyspark", "technomedh", "Aeronautical Engineering"],
   ["extempore", "Extempore", "cultural", "AI & DS"],
   ["tattoo-making", "Tattoo Making", "cultural", "Information Technology"],
   ["mime", "Mime", "cultural", "Computer Science Engineering"],
@@ -64,6 +64,8 @@ const KEPT_SLUGS: Record<string, string> = {
   "breadboard-competition": "Bread Board Competition",
   "project-competition": "TECH-AUCTION", // INV-04
   sketching: "PENCIL PLUS", // INV-05
+  rocketry: "Skyspark", // INV-06
+  "ultimate-sociotechnocart": "Ultimate Sociotechnocrat", // INV-06 (spelling corrected)
 };
 
 /** INV-03: removed from the live inventory (their database rows are kept, never deleted). */
